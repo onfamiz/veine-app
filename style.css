@@ -1,0 +1,55 @@
+:root { --violet:#6A55C2; --encre:#1C1B1F; --doux:#605E66; --gris:#EAE8E5; --fond:#F7F6F4; }
+* { box-sizing:border-box; margin:0; padding:0; }
+body { font-family:Manrope,system-ui,sans-serif; color:var(--encre); background:var(--fond) url(marbre.svg) center/cover fixed; }
+main { max-width:480px; margin:0 auto; padding:calc(28px + env(safe-area-inset-top)) 20px 120px; display:flex; flex-direction:column; gap:12px; }
+h1 { font-size:30px; font-weight:500; letter-spacing:-.02em; }
+h2 { font-size:15px; margin-top:12px; }
+a { color:inherit; text-decoration:none; }
+button, input { font:inherit; color:inherit; }
+button { border:0; background:none; cursor:pointer; min-height:44px; }
+input { font-size:16px; border:0; background:transparent; min-width:0; }
+.doux { color:var(--doux); font-size:13px; }
+
+nav { position:fixed; inset:auto 0 0 0; display:grid; grid-template-columns:repeat(4,1fr); align-items:center; justify-items:center;
+  background:#fff; padding:12px 0 calc(12px + env(safe-area-inset-bottom)); font-size:13px; color:var(--doux); }
+nav a { padding:12px; }
+nav a.actif { color:var(--violet); font-weight:700; }
+nav a.plus { width:56px; height:56px; border-radius:28px; background:var(--violet); color:#fff; font-size:30px; display:grid; place-items:center; padding:0; }
+
+.grille { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.tuile { min-height:160px; border-radius:24px; padding:18px; display:flex; flex-direction:column; justify-content:space-between; align-items:flex-start; text-align:left; background:var(--gris); color:#55535A; }
+.tuile.fait { background:var(--violet); color:#fff; }
+.tuile b { display:block; font-size:17px; }
+.tuile small { font-size:12px; }
+.tuile.exo { min-height:128px; background:#fff; color:var(--encre); border-radius:20px; font-size:14px; }
+.tuile.exo svg { color:var(--violet); }
+
+.carte { background:#fff; border-radius:20px; padding:16px; }
+.ligne { display:flex; justify-content:space-between; align-items:center; gap:12px; min-height:44px; }
+.carte .ligne + .ligne { border-top:1px solid #EEECE9; }
+.ligne input { text-align:right; flex:1; }
+.puces { display:flex; flex-wrap:wrap; gap:8px; padding:6px 0; }
+.puce { min-height:40px; padding:0 16px; border-radius:20px; background:var(--gris); font-size:14px; }
+.puce.on { background:var(--violet); color:#fff; }
+
+.bloc { border-radius:20px; background:var(--gris); color:#45434A; padding:6px 16px; }
+.bloc.fait { background:var(--violet); color:#fff; }
+.bloc .tete { width:100%; display:flex; justify-content:space-between; align-items:center; text-align:left; min-height:52px; font-weight:700; }
+.bloc .tete small { font-weight:400; font-size:12px; }
+.bloc .corps { display:flex; flex-direction:column; gap:10px; padding-bottom:12px; }
+.bloc .doux { color:inherit; }
+.serie { background:#fff; color:var(--encre); border-radius:16px; padding:8px; display:flex; flex-direction:column; gap:6px; }
+.pas { display:grid; grid-template-columns:70px 48px 1fr 48px; align-items:center; font-size:13px; }
+.pas button { background:var(--gris); border-radius:14px; font-size:22px; }
+.pas input { text-align:center; font-size:20px; font-weight:700; width:100%; }
+.discret { font-size:13px; text-decoration:underline; }
+.contour { border:1px solid currentColor; border-radius:14px; }
+.valider { background:#fff; color:var(--encre); border-radius:14px; font-weight:700; }
+
+.gros { width:100%; min-height:56px; border-radius:28px; background:var(--encre); color:#fff; font-weight:700; display:grid; place-items:center; text-align:center; }
+.stat { font-size:22px; font-weight:700; margin-top:6px; }
+.hero { background:var(--violet); color:#fff; border-radius:24px; padding:24px; }
+.hero strong { display:block; font-size:60px; font-weight:500; }
+.rond { width:min(300px,80vw); aspect-ratio:1; border-radius:50%; margin:8px auto; display:flex; flex-direction:column; align-items:center; justify-content:center; background:var(--violet); color:#fff; }
+.rond.repos { background:var(--gris); color:#45434A; }
+.rond strong { font-size:76px; font-weight:500; font-variant-numeric:tabular-nums; }
