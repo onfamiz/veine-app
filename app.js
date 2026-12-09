@@ -1,10 +1,17 @@
 import * as db from './store.js';
+import * as sync from './sync.js';
 import { afficherChrono } from './chrono.js';
+import { ecranCommu } from './commu.js';
+import { esc, enDate, jour, nb } from './outils.js';
 
 const config = await fetch('exercices.json', { cache: 'no-store' }).then(r => r.json());
+const reglages = await fetch('config.json', { cache: 'no-store' }).then(r => r.json());
+// Sur GitHub Pages, le compte se déduit de l'adresse.
+const proprietaire = reglages.proprietaire || (location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] : '');
 const vue = document.getElementById('vue');
 const ouverts = new Set();
 let toutVoir = false;
+let panneau = null; // 'lieu' ou 'potes' quand une liste est dépliée
 
 const ICONES = {
   haltere: 'M6 20v8M12 15v18M36 15v18M42 20v8M12 24h24',
@@ -21,13 +28,9 @@ const ICONES = {
 };
 const icone = nom => `<svg aria-hidden="true" width="46" height="46" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONES[nom] || ICONES.haltere}"/></svg>`;
 
-const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const type = id => config.types.find(t => t.id === id) || { id, nom: id, icone: 'haltere' };
 const exo = id => config.exercices.find(e => e.id === id) || { id, nom: id, champs: ['reps', 'poids'], types: [] };
-const enDate = iso => new Date(iso + 'T12:00');
-const jour = (iso, opts = { day: 'numeric', month: 'short' }) => enDate(iso).toLocaleDateString('fr-FR', opts);
 const aujourdhui = () => new Date().toLocaleDateString('sv-SE');
-const nb = v => String(v).replace('.', ',');
 const resume = e => e.series.filter(s => !s.echauffement).map(s =>
   s.poids !== undefined && s.reps !== undefined ? `${s.reps}×${nb(s.poids)}`
     : exo(e.id).champs.filter(c => s[c] !== undefined).map(c => `${nb(s[c])} ${config.champs[c].nom.toLowerCase()}`).join(', ')
@@ -92,20 +95,27 @@ function ecranSeance(id) {
   const s = db.trouver(id);
   if (!s) return location.hash = 'new';
   const lieux = uniques(db.terminees().map(x => x.lieu));
-  const potes = uniques([...s.partenaires, ...db.terminees().flatMap(x => x.partenaires)]);
-  const dispo = config.exercices.filter(e => (toutVoir || e.types.includes(s.type)) && !s.exercices.some(x => x.id === e.id));
+  const moi = sync.infos()?.pseudo;
+  const membres = (sync.infos()?.membres || []).filter(m => m !== moi);
+  const potes = uniques([...s.partenaires, ...membres, ...db.terminees().flatMap(x => x.partenaires)]);
+  const puce = (p, on) => `<button class="puce ${on ? 'on' : ''}" data-act="pote" data-nom="${esc(p)}">${membres.includes(p) ? '@' : ''}${esc(p)}</button>`;
+  const dispo = config.exercices.filter(e => (toutVoir || e.partout || e.types.includes(s.type)) && !s.exercices.some(x => x.id === e.id))
+    .sort((x, y) => !!x.partout - !!y.partout);
   vue.innerHTML = `<a class="doux" href="#${s.terminee ? 'histo' : 'new'}">← Retour</a><h1>${type(s.type).nom}</h1>
     <div class="carte">
       <label class="ligne"><span class="doux">Date</span><input type="date" data-info="date" value="${s.date}"></label>
-      <label class="ligne"><span class="doux">Lieu</span><input list="lieux" data-info="lieu" value="${esc(s.lieu)}" placeholder="Où ça ?"></label>
-      <datalist id="lieux">${lieux.map(l => `<option value="${esc(l)}">`).join('')}</datalist>
-      <div class="puces">${potes.map(p => `<button class="puce ${s.partenaires.includes(p) ? 'on' : ''}" data-act="pote" data-nom="${esc(p)}">${esc(p)}</button>`).join('')}
-        <button class="puce" data-act="nvpote">+ Partenaire</button></div>
+      <button class="ligne large" data-act="panneau" data-p="lieu"><span class="doux">Lieu</span><span>${esc(s.lieu) || 'Où ça ?'} ▾</span></button>
+      ${panneau === 'lieu' ? `<div class="puces">${lieux.map(l => `<button class="puce ${l === s.lieu ? 'on' : ''}" data-act="lieu" data-nom="${esc(l)}">${esc(l)}</button>`).join('')}
+        <button class="puce" data-act="nvlieu">Nouveau lieu…</button></div>` : ''}
+      <div class="ligne"><span class="doux">Avec</span><span class="puces fin">${s.partenaires.map(p => puce(p, true)).join('')}
+        <button class="puce" data-act="panneau" data-p="potes" aria-label="Ajouter un partenaire">+</button></span></div>
+      ${panneau === 'potes' ? `<div class="puces">${potes.filter(p => !s.partenaires.includes(p)).map(p => puce(p)).join('')}
+        <button class="puce" data-act="nvpote">Nouveau…</button></div>` : ''}
     </div>
     <h2>Sélectionnés</h2>
     ${s.exercices.map((e, n) => blocExo(s, e, n)).join('') || '<p class="doux">Choisis un exercice ci-dessous.</p>'}
     <h2>Ajouter un exercice</h2>
-    <div class="grille">${dispo.map(e => `<button class="tuile exo" data-act="ajoutexo" data-id="${e.id}">${icone(type(e.types[0]).icone)}<span>${esc(e.nom)}</span></button>`).join('')}</div>
+    <div class="grille">${dispo.map(e => `<button class="tuile exo" data-act="ajoutexo" data-id="${e.id}">${icone(e.icone || type(e.types[0]).icone)}<span>${esc(e.nom)}</span></button>`).join('')}</div>
     <button class="discret" data-act="toutvoir">${toutVoir ? 'Seulement ' + type(s.type).nom : 'Voir tous les exercices'}</button>
     ${s.terminee ? '<a class="gros" href="#histo">Enregistré ✓</a>' : '<button class="gros" data-act="terminer">Terminer la séance</button>'}
     <button class="discret" data-act="supprimer">Supprimer la séance</button>`;
@@ -157,10 +167,14 @@ function afficher() {
   if (page === 'seance') ecranSeance(id);
   else if (page === 'histo') ecranHisto();
   else if (page === 'recap') ecranRecap();
+  else if (page === 'commu') ecranCommu(vue, proprietaire);
   else if (page === 'chrono') afficherChrono(vue, config.chrono);
   else ecranNouvelle();
 }
-addEventListener('hashchange', () => { ouverts.clear(); toutVoir = false; afficher(); scrollTo(0, 0); });
+addEventListener('hashchange', () => {
+  ouverts.clear(); toutVoir = false; panneau = null; afficher(); scrollTo(0, 0);
+  if (Object.keys(db.enAttente()).length || location.hash === '#commu') sync.synchroniser();
+});
 
 const courante = () => db.trouver(location.hash.split('/')[1]);
 const lire = v => { const x = parseFloat(v.replace(',', '.')); return Number.isFinite(x) ? x : undefined; };
@@ -168,6 +182,9 @@ const lire = v => { const x = parseFloat(v.replace(',', '.')); return Number.isF
 const actions = {
   demarrer: d => demarrer(d.id),
   exporter: () => db.exporter(),
+  fantome: () => { sync.basculerFantome(); },
+  synchro: () => { sync.synchroniser(); },
+  deconnexion: () => sync.deconnecter(),
   ouvrir: d => ouverts.has(+d.n) ? ouverts.delete(+d.n) : ouverts.add(+d.n),
   ajoutexo: (d, s) => { s.exercices.push(nouvelExo(d.id, s.id)); ouverts.add(s.exercices.length - 1); },
   otexo: (d, s) => { s.exercices.splice(+d.n, 1); ouverts.clear(); },
@@ -182,12 +199,16 @@ const actions = {
   pote: (d, s) => s.partenaires = s.partenaires.includes(d.nom) ? s.partenaires.filter(p => p !== d.nom) : [...s.partenaires, d.nom],
   nvpote: (d, s) => { const nom = prompt('Prénom du partenaire')?.trim(); if (nom && !s.partenaires.includes(nom)) s.partenaires.push(nom); },
   toutvoir: () => toutVoir = !toutVoir,
+  panneau: d => panneau = panneau === d.p ? null : d.p,
+  lieu: (d, s) => { s.lieu = d.nom; panneau = null; },
+  nvlieu: (d, s) => { const nom = prompt('Nom du lieu')?.trim(); if (nom) { s.lieu = nom; panneau = null; } },
   terminer: (d, s) => {
     const vides = s.exercices.filter(e => !e.fait).length;
     if (vides && !confirm(`${vides} exercice(s) non validé(s) seront retirés. Terminer ?`)) return;
     s.exercices = s.exercices.filter(e => e.fait);
     s.terminee = true;
     db.sauver();
+    db.marquer(s.id);
     location.hash = 'histo';
   },
   supprimer: (d, s) => {
@@ -200,8 +221,11 @@ const actions = {
 vue.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
   if (!b) return;
-  actions[b.dataset.act](b.dataset, courante());
+  const s = courante();
+  actions[b.dataset.act](b.dataset, s);
   db.sauver();
+  // Modifier une séance déjà terminée la renvoie vers les logs.
+  if (s?.terminee && !['ouvrir', 'toutvoir', 'panneau', 'supprimer', 'terminer'].includes(b.dataset.act)) db.marquer(s.id);
   afficher();
 });
 
@@ -217,13 +241,31 @@ vue.addEventListener('input', e => {
   } else if (d.note !== undefined) s.exercices[d.note].note = el.value;
   else return;
   db.sauver();
+  if (s.terminee) db.marquer(s.id);
 });
 
 vue.addEventListener('change', async e => {
   if (!e.target.matches('[data-import]')) return;
-  try { alert(`${await db.importer(e.target.files[0])} séances importées 💜`); }
+  try {
+    const n = await db.importer(e.target.files[0], m => confirm(m));
+    if (n) alert(`${n} séances importées 💜`);
+  }
   catch { alert('Fichier illisible : choisis veine-seances.json.'); }
   afficher();
+  sync.synchroniser();
 });
 
+vue.addEventListener('submit', async e => {
+  e.preventDefault();
+  const bouton = e.target.querySelector('button');
+  bouton.textContent = 'Connexion…';
+  try { await sync.connecter(Object.fromEntries(new FormData(e.target))); afficher(); }
+  catch (erreur) { alert(erreur.message); bouton.textContent = 'Se connecter'; }
+});
+
+// Après une synchro, on redessine sauf pendant une saisie.
+sync.initialiser(reglages, config.types, () => { if (!/^#(seance|chrono)/.test(location.hash) && !vue.querySelector('[data-connexion]')) afficher(); });
+navigator.serviceWorker?.register('sw.js');
+
 afficher();
+sync.synchroniser();

@@ -1,16 +1,29 @@
 // Données : les séances vivent sur le téléphone, séparées du code.
-const ENV = location.pathname.includes('/dev/') ? 'dev' : 'prod';
-const CLE = `veine:${ENV}:seances`;
+export const ENV = location.pathname.includes('/dev/') ? 'dev' : 'prod';
+const cle = nom => `veine:${ENV}:${nom}`;
+export const lire = (nom, defaut) => JSON.parse(localStorage.getItem(cle(nom)) ?? 'null') ?? defaut;
+export const ecrire = (nom, valeur) => localStorage.setItem(cle(nom), JSON.stringify(valeur));
 
-let seances = JSON.parse(localStorage.getItem(CLE) || '[]');
+let seances = lire('seances', []);
+let attente = lire('attente', {}); // séances à envoyer : { id: horodatage }
 
-export const sauver = () => localStorage.setItem(CLE, JSON.stringify(seances));
+export const sauver = () => ecrire('seances', seances);
 export const toutes = () => seances;
 export const trouver = id => seances.find(s => s.id === id);
 export const terminees = () => seances.filter(s => s.terminee).sort((a, b) => b.date.localeCompare(a.date));
 
+export function marquer(id) { attente[id] = Date.now(); ecrire('attente', attente); }
+export const enAttente = () => ({ ...attente });
+export function envoye(id, horodatage) {
+  if (attente[id] === horodatage) delete attente[id]; // sinon modifiée entre-temps
+  ecrire('attente', attente);
+}
+
 export function ajouter(seance) { seances.push(seance); sauver(); }
-export function supprimer(id) { seances = seances.filter(s => s.id !== id); sauver(); }
+export function retirer(id) { seances = seances.filter(s => s.id !== id); sauver(); }
+export function supprimer(id) { retirer(id); marquer(id); }
+export function recevoir(seance) { retirer(seance.id); ajouter(seance); }
+export function toutEffacer() { seances = []; attente = {}; sauver(); ecrire('attente', attente); }
 
 export function derniereSeance(type, saufId) {
   return terminees().find(s => s.type === type && s.id !== saufId);
@@ -30,13 +43,15 @@ export function exporter() {
   a.download = 'veine-seances.json';
   a.click();
 }
-// Fusionne : une séance de même identifiant est remplacée, les autres sont conservées.
-export async function importer(fichier) {
+// Un import remplace tout. Les anciennes séances sont aussi retirées des logs à la prochaine synchro.
+export async function importer(fichier, confirmer) {
   const data = JSON.parse(await fichier.text());
-  if (!Array.isArray(data.seances)) throw new Error('format');
-  const parId = new Map(seances.map(s => [s.id, s]));
-  data.seances.forEach(s => parId.set(s.id, s));
-  seances = [...parId.values()];
+  const valide = s => s.id && s.date && s.type && Array.isArray(s.exercices);
+  if (!Array.isArray(data.seances) || !data.seances.length || !data.seances.every(valide)) throw new Error('format');
+  if (seances.length && !confirmer(`Remplacer les ${seances.length} séances de l'appli par les ${data.seances.length} du fichier ?`)) return null;
+  const anciennes = [...seances.map(s => s.id), ...Object.keys(lire('shas', {}))];
+  seances = data.seances;
   sauver();
-  return data.seances.length;
+  new Set([...anciennes, ...seances.map(s => s.id)]).forEach(marquer);
+  return seances.length;
 }
