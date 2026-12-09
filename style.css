@@ -80,3 +80,5 @@ nav svg { display:block; }
 .barre span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .version { text-align:center; margin-top:8px; }
 .membre { color:var(--violet); font-weight:600; }
+[hidden] { display:none !important; }
+.puce[data-f] { padding-left:12px; padding-right:12px; }

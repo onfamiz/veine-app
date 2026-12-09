@@ -1,8 +1,14 @@
-// Chrono travail / repos. Pas de repos après le dernier tour.
+// Chrono travail / repos (pas de repos après le dernier tour, sauf format « reposFinal »)
+// ou simple minuteur (format avec « minuteur » : une durée réglable, sans tours).
 let formats = [], i = 0, total = 10, tour = 1, repos = false, reste = 0, fin = 0, timer = null, termine = false;
 let audio, verrou, racine;
 
 const duree = () => repos ? formats[i].repos : formats[i].travail;
+const simple = () => formats[i].minuteur != null;
+const debut = () => simple() ? formats[i].minuteur : formats[i].travail;
+const minimum = () => repos && !formats[i].reposFinal ? tour + 1 : tour;   // tours déjà entamés
+const fini = () => simple() || (tour >= total && repos === !!formats[i].reposFinal);
+const hms = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 function bip(freq, sec = .15) {
   if (!audio) return;
@@ -12,14 +18,14 @@ function bip(freq, sec = .15) {
   o.start(); o.stop(audio.currentTime + sec);
 }
 function arreter() { clearInterval(timer); timer = null; verrou?.release().catch(() => {}); verrou = null; }
-function raz() { arreter(); tour = 1; repos = false; termine = false; reste = formats[i].travail; }
+function raz() { arreter(); tour = 1; repos = false; termine = false; reste = debut(); }
 
 function tic() {
   const r = Math.max(0, Math.ceil((fin - Date.now()) / 1000));
   if (r === reste) return;
   reste = r;
   if (reste > 0) { if (reste <= 3) bip(660); }
-  else if (!repos && tour >= total) { termine = true; arreter(); bip(990, .8); }
+  else if (fini()) { termine = true; arreter(); bip(990, .8); }
   else {
     if (repos) tour++;
     repos = !repos;
@@ -44,27 +50,38 @@ async function basculer() {
 
 function dessiner() {
   if (!racine?.querySelector('.rond')) return;
-  const min = repos ? tour + 1 : tour;
-  total = Math.max(total, min);
+  const s = simple();
+  if (!s) total = Math.max(total, minimum());
+  racine.querySelector('[data-tours]').hidden = s;
+  racine.querySelector('[data-minuteur]').hidden = !s;
+  if (s) racine.querySelector('[data-duree]').textContent = hms(formats[i].minuteur);
   racine.querySelector('.puces').innerHTML = formats.map((f, n) => `<button class="puce ${n === i ? 'on' : ''}" data-f="${n}">${f.nom}</button>`).join('');
   racine.querySelector('[data-total]').textContent = total;
   racine.querySelector('.rond').classList.toggle('repos', repos);
-  racine.querySelector('.rond').innerHTML = `<b>${termine ? 'Terminé !' : repos ? 'Pause' : 'Travail'}</b>
-    <strong>${Math.floor(reste / 60)}:${String(reste % 60).padStart(2, '0')}</strong><span>Tour ${tour} / ${total}</span>`;
+  racine.querySelector('.rond').innerHTML = `<b>${termine ? 'Terminé !' : s ? 'Minuteur' : repos ? 'Pause' : 'Travail'}</b>
+    <strong>${hms(reste)}</strong><span>${s ? '&nbsp;' : `Tour ${tour} / ${total}`}</span>`;
   racine.querySelector('[data-go]').textContent = termine ? 'Recommencer' : timer ? 'Pause' : 'Démarrer';
 }
 
 export function afficherChrono(el, config) {
-  if (!formats.length) { formats = config; reste = formats[0].travail; }
+  if (!formats.length) { formats = config; reste = debut(); }
   el.innerHTML = `<div><h1>Chrono</h1></div><div class="puces"></div>
-    <div class="carte ligne"><span>Nombre de tours</span><span>
+    <div class="carte ligne" data-tours><span>Nombre de tours</span><span>
       <button class="puce" data-t="-1" aria-label="Un tour de moins">−</button> <b data-total></b>
       <button class="puce" data-t="1" aria-label="Un tour de plus">+</button></span></div>
+    <div class="carte ligne" data-minuteur><span>Durée</span><span>
+      <button class="puce" data-d="-1" aria-label="Moins de temps">−</button> <b data-duree></b>
+      <button class="puce" data-d="1" aria-label="Plus de temps">+</button></span></div>
     <div class="rond"></div><button class="gros" data-go></button><button class="discret" data-raz>Réinitialiser</button>`;
   racine = el.firstElementChild.parentElement;
   el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
-    if (!termine) total = Math.max(repos ? tour + 1 : tour, total + Number(b.dataset.t));
+    if (!termine) total = Math.max(minimum(), total + Number(b.dataset.t));
     dessiner();
+  });
+  el.querySelectorAll('[data-d]').forEach(b => b.onclick = () => {
+    if (timer) return;                                   // réglable à l'arrêt seulement
+    formats[i].minuteur = Math.max(15, formats[i].minuteur + Number(b.dataset.d) * (formats[i].pas || 15));
+    raz(); dessiner();
   });
   el.querySelector('.puces').onclick = e => { if (e.target.dataset.f) { i = Number(e.target.dataset.f); raz(); dessiner(); } };
   el.querySelector('[data-go]').onclick = async () => { await basculer(); dessiner(); };
