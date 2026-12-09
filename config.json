@@ -2,15 +2,7 @@
   "proprietaire": "",
   "depotLogs": "veine-logs",
   "tailleFil": 4,
-  "version": "0.3.4",
-  "pseudos": {
-    "Nico": "NCO",
-    "Nicolas": "NCO",
-    "Nicolas Coiffard": "NCO",
-    "Marine": "MMA",
-    "Aurèle": "ACU",
-    "Aurele": "ACU"
-  },
+  "version": "1.0.0",
   "typesRetires": [
     "reeduc"
   ],
@@ -20,6 +12,19 @@
     "LPO",
     "MMA",
     "BAT",
-    "ACU"
-  ]
+    "ACU",
+    "CAD"
+  ],
+  "renommages": {
+    "APO": {
+      "Nico": "NCO",
+      "Nicolas": "NCO",
+      "Nicolas Coiffard": "NCO",
+      "Marine": "MMA",
+      "Aurèle": "ACU",
+      "Aurele": "ACU",
+      "Chloé": "CAD",
+      "Chloe": "CAD"
+    }
+  }
 }

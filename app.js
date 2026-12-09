@@ -9,7 +9,7 @@ const config = await fetch('exercices.json', { cache: 'no-store' }).then(r => r.
 const reglages = await fetch('config.json', { cache: 'no-store' }).then(r => r.json());
 // Sur GitHub Pages, le compte se déduit de l'adresse.
 const proprietaire = reglages.proprietaire || (location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] : '');
-db.migrer(config.fusions || {}, reglages.pseudos || {}, reglages.typesRetires || []);
+db.migrer(config.fusions || {}, (reglages.renommages || {})[db.lire('proprietaireDonnees', null)] || {}, reglages.typesRetires || []);
 const vue = document.getElementById('vue');
 const ouverts = new Set();
 let toutVoir = false;
