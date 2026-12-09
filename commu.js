@@ -15,8 +15,9 @@ export function ecranCommu(vue, proprietaire) {
     return;
   }
   vue.innerHTML = `<h1>Communauté</h1>
-    <button class="fantome ${c.visible ? 'on' : ''}" data-act="fantome" aria-pressed="${!!c.visible}">
-      <span>👻 Fantôme ${c.visible ? 'activé' : 'éteint'}</span><small>${c.visible ? 'Tu vois et tu es vu' : 'Active-le pour voir et être vu'}</small></button>
+    <button class="fantome ${c.visible ? '' : 'on'}" data-act="fantome" aria-pressed="${!c.visible}">
+      <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V11a7 7 0 0 1 14 0v10l-3-2.200-2 2.200-2-2.200-2 2.200-2-2.200z"/><path d="M9.500 11h.01M14.500 11h.01"/></svg>
+      <span>Mode fantôme ${c.visible ? 'éteint' : 'activé'}</span><small>${c.visible ? 'Tu vois et tu es vu' : 'Invisible : tu ne vois personne et personne ne te voit'}</small></button>
     ${c.visible ? (c.fil || []).map(s => `<div class="carte"><b>${esc(s.pseudo)}</b> · ${esc(s.nom)}<br>
       <span class="doux">${jour(s.date, { weekday: 'long', day: 'numeric', month: 'long' })} · ${s.avec.length ? 'avec ' + esc(s.avec.join(', ')) : 'Solo'}</span></div>`).join('')
       || '<p class="doux">Personne pour le moment.</p>' : ''}
