@@ -2,5 +2,10 @@
   "proprietaire": "",
   "depotLogs": "veine-logs",
   "tailleFil": 4,
-  "version": "0.3.0"
+  "version": "0.3.1",
+  "pseudos": {
+    "Nico": "NCO",
+    "Nicolas": "NCO",
+    "Nicolas Coiffard": "NCO"
+  }
 }

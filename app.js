@@ -9,7 +9,7 @@ const config = await fetch('exercices.json', { cache: 'no-store' }).then(r => r.
 const reglages = await fetch('config.json', { cache: 'no-store' }).then(r => r.json());
 // Sur GitHub Pages, le compte se déduit de l'adresse.
 const proprietaire = reglages.proprietaire || (location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] : '');
-db.migrer(config.fusions || {});
+db.migrer(config.fusions || {}, reglages.pseudos || {});
 const vue = document.getElementById('vue');
 const ouverts = new Set();
 let toutVoir = false;
@@ -160,6 +160,12 @@ const actions = {
   fantome: () => { sync.basculerFantome(); },
   synchro: () => { sync.synchroniser(); },
   deconnexion: () => sync.deconnecter(),
+  // Vide le cache du téléphone et recharge : récupère la dernière version publiée.
+  maj: async () => {
+    try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch {}
+    try { for (const k of await caches.keys()) await caches.delete(k); } catch {}
+    location.reload();
+  },
   ouvrir: d => ouverts.has(+d.n) ? ouverts.delete(+d.n) : ouverts.add(+d.n),
   ajoutexo: (d, s) => { s.exercices.push(nouvelExo(d.id, s.id)); ouverts.add(s.exercices.length - 1); },
   otexo: (d, s) => { s.exercices.splice(+d.n, 1); ouverts.clear(); },

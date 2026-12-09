@@ -12,18 +12,20 @@ export function ecranCommu(vue, proprietaire, version) {
         <label class="ligne"><span class="doux">Compte GitHub</span><input name="proprietaire" required autocapitalize="none" value="${esc(proprietaire)}"></label>
         <button class="gros">Se connecter</button>
       </form>
-      <p class="doux version">Veine v${esc(version)}</p>`;
+      <p class="doux version">Veine v${esc(version)} · <button class="discret" data-act="maj">Forcer la mise à jour</button></p>`;
     return;
   }
   vue.innerHTML = `<h1>Communauté</h1>
     <button class="fantome ${c.visible ? 'on' : ''}" data-act="fantome" aria-pressed="${!c.visible}">
-      <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V11a7 7 0 0 1 14 0v10l-3-2.200-2 2.200-2-2.200-2 2.200-2-2.200z"/><path d="M9.500 11h.01M14.500 11h.01"/></svg>
-      <span>Mode fantôme ${c.visible ? 'éteint' : 'activé'}</span><small>${c.visible ? 'Tu vois et tu es vu' : 'Invisible : tu ne vois personne et personne ne te voit'}</small></button>
+      ${c.visible
+        ? '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.500" r="3"/><path d="M3 20c0-3.300 2.700-6 6-6s6 2.700 6 6"/><circle cx="17" cy="9.500" r="2.300"/><path d="M17 14.200c2.400.3 4 2.200 4 4.800"/></svg>'
+        : '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V11a7 7 0 0 1 14 0v10l-3-2.200-2 2.200-2-2.200-2 2.200-2-2.200z"/><path d="M9.500 11h.01M14.500 11h.01"/></svg>'}
+      <span>${c.visible ? 'Mode communauté' : 'Mode fantôme activé'}</span><small>${c.visible ? 'Tu vois les autres et ils te voient' : 'Invisible : tu ne vois personne et personne ne te voit'}</small></button>
     ${c.visible ? (c.fil || []).map(s => `<div class="carte"><b>${esc(s.pseudo)}</b> · ${esc(s.nom)}<br>
       <span class="doux">${jour(s.date, { weekday: 'long', day: 'numeric', month: 'long' })} · ${s.avec.length ? 'avec ' + esc(s.avec.join(', ')) : 'Solo'}</span></div>`).join('')
       || '<p class="doux">Personne pour le moment.</p>' : ''}
     <p class="doux">Connecté : ${esc(c.pseudo)}. ${esc(sync.etat)}</p>
     <button class="discret" data-act="synchro">Synchroniser</button>
     <button class="discret" data-act="deconnexion">Se déconnecter</button>
-    <p class="doux version">Veine v${esc(version)}</p>`;
+    <p class="doux version">Veine v${esc(version)} · <button class="discret" data-act="maj">Forcer la mise à jour</button></p>`;
 }

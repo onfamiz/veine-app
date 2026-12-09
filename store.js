@@ -26,8 +26,15 @@ export function recevoir(seance) { retirer(seance.id); ajouter(seance); }
 export function toutEffacer() { seances = []; attente = {}; sauver(); ecrire('attente', attente); }
 
 // Fusion d'exercices (config « fusions ») : les anciennes séances sont mises à jour une fois pour toutes.
-export function migrer(fusions) {
+export function migrer(fusions, pseudos = {}) {
   let change = false;
+  for (const s of seances) {
+    const noms = (s.partenaires || []).map(p => pseudos[p] || p);
+    if (noms.some((p, k) => p !== s.partenaires[k])) {
+      s.partenaires = [...new Set(noms)]; change = true;
+      if (s.terminee) marquer(s.id);
+    }
+  }
   for (const s of seances) for (const e of s.exercices) {
     const f = fusions[e.id];
     if (!f) continue;
