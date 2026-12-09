@@ -2,10 +2,22 @@
   "proprietaire": "",
   "depotLogs": "veine-logs",
   "tailleFil": 4,
-  "version": "0.3.1",
+  "version": "0.3.3",
   "pseudos": {
     "Nico": "NCO",
     "Nicolas": "NCO",
-    "Nicolas Coiffard": "NCO"
-  }
+    "Nicolas Coiffard": "NCO",
+    "Marine": "MMA"
+  },
+  "typesRetires": [
+    "reeduc"
+  ],
+  "membres": [
+    "APO",
+    "NCO",
+    "LPO",
+    "MMA",
+    "BAT",
+    "ACU"
+  ]
 }

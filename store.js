@@ -26,8 +26,9 @@ export function recevoir(seance) { retirer(seance.id); ajouter(seance); }
 export function toutEffacer() { seances = []; attente = {}; sauver(); ecrire('attente', attente); }
 
 // Fusion d'exercices (config « fusions ») : les anciennes séances sont mises à jour une fois pour toutes.
-export function migrer(fusions, pseudos = {}) {
+export function migrer(fusions, pseudos = {}, typesRetires = []) {
   let change = false;
+  for (const s of seances.filter(x => typesRetires.includes(x.type))) supprimer(s.id); // aussi retirées des logs à la synchro
   for (const s of seances) {
     const noms = (s.partenaires || []).map(p => pseudos[p] || p);
     if (noms.some((p, k) => p !== s.partenaires[k])) {

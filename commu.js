@@ -15,6 +15,8 @@ export function ecranCommu(vue, proprietaire, version) {
       <p class="doux version">Veine v${esc(version)} · <button class="discret" data-act="maj">Forcer la mise à jour</button></p>`;
     return;
   }
+  const membres = new Set(c.membres || []);
+  const nom = n => membres.has(n) ? `<span class="membre">${esc(n)}</span>` : esc(n); // un membre de l'appli s'affiche en violet
   vue.innerHTML = `<h1>Communauté</h1>
     <button class="fantome ${c.visible ? 'on' : ''}" data-act="fantome" aria-pressed="${!c.visible}">
       ${c.visible
@@ -22,8 +24,8 @@ export function ecranCommu(vue, proprietaire, version) {
         : '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V11a7 7 0 0 1 14 0v10l-3-2.200-2 2.200-2-2.200-2 2.200-2-2.200z"/><path d="M9.500 11h.01M14.500 11h.01"/></svg>'}
       <span>${c.visible ? 'Mode communauté' : 'Mode fantôme activé'}</span><small>${c.visible ? 'Tu vois les autres et ils te voient' : 'Invisible : tu ne vois personne et personne ne te voit'}</small></button>
     ${c.visible ? (c.fil || []).map(s => `<div class="carte"><b>${esc(s.pseudo)}</b> · ${esc(s.nom)}<br>
-      <span class="doux">${jour(s.date, { weekday: 'long', day: 'numeric', month: 'long' })} · ${s.avec.length ? 'avec ' + esc(s.avec.join(', ')) : 'Solo'}</span></div>`).join('')
-      || '<p class="doux">Personne pour le moment.</p>' : ''}
+      <span class="doux">${jour(s.date, { weekday: 'long', day: 'numeric', month: 'long' })} · ${s.avec.length ? 'avec ' + s.avec.map(nom).join(', ') : 'Solo'}</span></div>`).join('')
+      || `<p class="doux">${sync.occupe() || !sync.etat ? 'Chargement…' : sync.etat.startsWith('Synchronisé') ? 'Personne pour le moment.' : ''}</p>` : ''}
     <p class="doux">Connecté : ${esc(c.pseudo)}. ${esc(sync.etat)}</p>
     <button class="discret" data-act="synchro">Synchroniser</button>
     <button class="discret" data-act="deconnexion">Se déconnecter</button>

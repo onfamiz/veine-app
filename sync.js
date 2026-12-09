@@ -1,13 +1,15 @@
 // Synchronisation avec le dépôt privé des logs.
 //   <pseudo>/seances/<id>.json : une séance par fichier
 //   <pseudo>/public.json       : ce que voit la communauté (rien si fantôme éteint)
-//   membres.json (facultatif)  : liste des pseudos autorisés, ex. ["Arthur", "Léa"]
+//   config.json « membres »    : liste des pseudos autorisés (sinon membres.json dans les logs, facultatif)
 import * as db from './store.js';
 
 const RACINE = db.ENV === 'dev' ? '_dev/' : '';
 let compte = db.lire('compte', null);
 let reglages, nomType, apres = () => {}, enCours = null, relancer = false;
+let dernierDepot = null;
 export let etat = '';
+export const occupe = () => !!enCours;
 
 export const infos = () => compte;
 const garder = () => db.ecrire('compte', compte);
@@ -72,13 +74,15 @@ async function envoyer() {
       }
     }
     compte.publie = pub;
+    dernierDepot = entrees.length ? null : d; // rien envoyé : inutile de relire le dépôt
     Object.entries(lot).forEach(([id, h]) => db.envoye(id, h));
     return Object.keys(lot);
   }
 }
 
 async function recevoir(envoyees) {
-  const d = await lireDepot(compte);
+  const d = dernierDepot || await lireDepot(compte);
+  dernierDepot = null;
   const prefixe = `${compte.pseudo}/seances/`;
   const connus = db.lire('shas', {});
   const distants = new Set();
@@ -97,15 +101,18 @@ async function recevoir(envoyees) {
   }
   db.ecrire('shas', connus);
 
-  compte.membres = d.membres;
-  const fil = [];
+  // Les membres : ceux qui ont un dossier + ceux listés dans membres.json (même sans séance).
+  let annuaire = [];
+  if (!reglages.membres && d.autorises) { try { const l = await blob(compte, d.autorises); if (Array.isArray(l)) annuaire = l.map(String); } catch {} }
+  compte.membres = reglages.membres ? [...reglages.membres] : [...new Set([...d.membres, ...annuaire])];
+  let fil = [];
   if (compte.visible) {
-    for (const pseudo of d.membres) {
+    const parts = await Promise.all(compte.membres.map(async pseudo => {
       const sha = d.fichiers.get(`${pseudo}/public.json`);
-      if (!sha) continue;
-      const p = await blob(compte, sha);
-      if (p.visible) fil.push(...p.seances.map(s => ({ ...s, pseudo })));
-    }
+      if (!sha) return [];
+      try { const p = await blob(compte, sha); return p.visible ? p.seances.map(s => ({ ...s, pseudo })) : []; } catch { return []; }
+    }));
+    fil = parts.flat();
   }
   compte.fil = fil.sort((a, b) => b.date.localeCompare(a.date)).slice(0, reglages.tailleFil);
 }
@@ -139,7 +146,11 @@ export async function connecter({ pseudo, jeton, proprietaire }) {
   let d;
   try { d = await lireDepot(c); } catch (e) { throw new Error(message(e)); }
   const pareil = m => String(m).toLowerCase() === nom.toLowerCase();
-  if (d.autorises) {
+  if (Array.isArray(reglages.membres)) {            // liste des membres dans config.json (livrée avec l'appli)
+    const prevu = reglages.membres.find(pareil);
+    if (!prevu) throw new Error(`Le pseudo « ${nom} » n'est pas dans la liste des membres.`);
+    nom = prevu;
+  } else if (d.autorises) {
     let liste;
     try { liste = await blob(c, d.autorises); } catch { liste = null; }
     if (!Array.isArray(liste)) throw new Error('membres.json est mal écrit. Exemple : ["Arthur", "Léa"]');
@@ -154,7 +165,7 @@ export async function connecter({ pseudo, jeton, proprietaire }) {
     db.toutEffacer();
   }
   c.pseudo = nom;
-  c.membres = d.membres;
+  c.membres = reglages.membres || d.membres;
   const pub = d.fichiers.get(`${nom}/public.json`);
   if (pub) c.visible = (await blob(c, pub)).visible;
   db.terminees().filter(s => !d.fichiers.has(`${nom}/seances/${s.id}.json`)).forEach(s => db.marquer(s.id));

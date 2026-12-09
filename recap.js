@@ -41,9 +41,7 @@ function courbe(points) {
 
 export function ecranRecap(vue, { db, type, exo }) {
   const toutes = db.terminees();
-  const muscu = toutes.filter(s => type(s.type).split);          // le split : pecs, dos, épaules, bras, jambes
-  const bonus = compter(toutes.filter(s => !type(s.type).split && !type(s.type).annexe).map(s => type(s.type).nom));
-  const principales = muscu;
+  const principales = toutes.filter(s => !type(s.type).annexe);
   const lundi = lundiDe(new Date());
   const semaine = principales.filter(s => lundiDe(enDate(s.date)).getTime() === lundi.getTime()).length;
   const avec = s => s.partenaires.length ? s.partenaires : ['Solo'];
@@ -53,7 +51,7 @@ export function ecranRecap(vue, { db, type, exo }) {
 
   // Dernière fois par groupe : les plus en retard en premier
   const aujourdhui = new Date(); aujourdhui.setHours(12, 0, 0, 0);
-  const derniere = {}; principales.forEach(s => { if (!derniere[s.type]) derniere[s.type] = s.date; });
+  const derniere = {}; principales.filter(s => type(s.type).split).forEach(s => { if (!derniere[s.type]) derniere[s.type] = s.date; });
   const retard = Object.entries(derniere).map(([t, d]) => [t, d, Math.round((aujourdhui - enDate(d)) / 864e5)]).sort((a, b) => b[2] - a[2]);
 
   // Records et progression : meilleure série de travail par exercice (hors exercices assistés)
@@ -76,11 +74,10 @@ export function ecranRecap(vue, { db, type, exo }) {
     <div class="hero">Cette semaine<strong>${semaine}</strong>séance${semaine > 1 ? 's' : ''}</div>
     <div class="grille">
       ${carte('Séances', principales.length)}
-      ${carte('Jours actifs', new Set(muscu.map(s => s.date)).size)}
+      ${carte('Jours actifs', new Set(toutes.map(s => s.date)).size)}
       ${carte('Partenaires', partenaires.filter(([n]) => n !== 'Solo').length)}
       ${carte('Lieux', lieux.length)}
     </div>
-    ${bonus.length ? `<p class="doux">Bonus : ${bonus.map(([n, k]) => `${k} ${esc(n.toLowerCase())}`).join(' · ')}</p>` : ''}
     <h2>Dernière fois</h2>
     <div class="carte">${retard.map(([t, d, n]) => `<div class="ligne"><span>${esc(type(t).nom)}</span>
       <span class="${n > 21 ? 'tard' : n > 10 ? 'moyen' : ''}"><b>${n <= 0 ? "aujourd'hui" : n === 1 ? 'hier' : `il y a ${n} j`}</b> <span class="doux">${jour(d)}</span></span></div>`).join('') || '<span class="doux">–</span>'}</div>
