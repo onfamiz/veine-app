@@ -248,6 +248,14 @@ vue.addEventListener('submit', async e => {
 // Après une synchro, on redessine sauf pendant une saisie.
 sync.initialiser(reglages, config.types, () => { if (!/^#(seance|chrono)/.test(location.hash) && !vue.querySelector('[data-connexion]')) afficher(); });
 navigator.serviceWorker?.register('sw.js');
+// Android garde souvent l'appli en mémoire : au retour, on la recharge si une version plus récente est publiée.
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible') return;
+  try {
+    const v = (await fetch('config.json', { cache: 'no-store' }).then(r => r.json())).version;
+    if (v && v !== reglages.version) location.reload();
+  } catch {}
+});
 
 afficher();
 sync.synchroniser();

@@ -48,15 +48,21 @@ async function basculer() {
   }
 }
 
+const reglageTours = () => `<div class="carte ligne"><span>Nombre de tours</span><span>
+    <button class="puce" data-t="-1" aria-label="Un tour de moins">−</button> <b>${total}</b>
+    <button class="puce" data-t="1" aria-label="Un tour de plus">+</button></span></div>`;
+const PRESETS = [60, 120, 180, 300];
+const reglageMinuteur = () => `<div class="carte ligne"><span>Durée</span><span>
+    <button class="puce" data-d="-1" aria-label="Moins de temps" ${timer ? 'disabled' : ''}>−</button> <b>${hms(formats[i].minuteur)}</b>
+    <button class="puce" data-d="1" aria-label="Plus de temps" ${timer ? 'disabled' : ''}>+</button></span></div>
+  <div class="puces">${PRESETS.map(p => `<button class="puce ${p === formats[i].minuteur ? 'on' : ''}" data-p="${p}" ${timer ? 'disabled' : ''}>${p / 60} min</button>`).join('')}</div>`;
+
 function dessiner() {
   if (!racine?.querySelector('.rond')) return;
   const s = simple();
   if (!s) total = Math.max(total, minimum());
-  racine.querySelector('[data-tours]').hidden = s;
-  racine.querySelector('[data-minuteur]').hidden = !s;
-  if (s) racine.querySelector('[data-duree]').textContent = hms(formats[i].minuteur);
-  racine.querySelector('.puces').innerHTML = formats.map((f, n) => `<button class="puce ${n === i ? 'on' : ''}" data-f="${n}">${f.nom}</button>`).join('');
-  racine.querySelector('[data-total]').textContent = total;
+  racine.querySelector('.reglage').innerHTML = s ? reglageMinuteur() : reglageTours();
+  racine.querySelector('.formats').innerHTML = formats.map((f, n) => `<button class="puce ${n === i ? 'on' : ''}" data-f="${n}">${f.nom}</button>`).join('');
   racine.querySelector('.rond').classList.toggle('repos', repos);
   racine.querySelector('.rond').innerHTML = `<b>${termine ? 'Terminé !' : s ? 'Minuteur' : repos ? 'Pause' : 'Travail'}</b>
     <strong>${hms(reste)}</strong><span>${s ? '&nbsp;' : `Tour ${tour} / ${total}`}</span>`;
@@ -65,25 +71,18 @@ function dessiner() {
 
 export function afficherChrono(el, config) {
   if (!formats.length) { formats = config; reste = debut(); }
-  el.innerHTML = `<div><h1>Chrono</h1></div><div class="puces"></div>
-    <div class="carte ligne" data-tours><span>Nombre de tours</span><span>
-      <button class="puce" data-t="-1" aria-label="Un tour de moins">−</button> <b data-total></b>
-      <button class="puce" data-t="1" aria-label="Un tour de plus">+</button></span></div>
-    <div class="carte ligne" data-minuteur><span>Durée</span><span>
-      <button class="puce" data-d="-1" aria-label="Moins de temps">−</button> <b data-duree></b>
-      <button class="puce" data-d="1" aria-label="Plus de temps">+</button></span></div>
+  el.innerHTML = `<div><h1>Chrono</h1></div><div class="puces formats"></div><div class="reglage"></div>
     <div class="rond"></div><button class="gros" data-go></button><button class="discret" data-raz>Réinitialiser</button>`;
   racine = el.firstElementChild.parentElement;
-  el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
-    if (!termine) total = Math.max(minimum(), total + Number(b.dataset.t));
+  el.querySelector('.reglage').onclick = e => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    if (b.dataset.t) { if (!termine) total = Math.max(minimum(), total + Number(b.dataset.t)); }
+    else if (b.dataset.d) formats[i].minuteur = Math.max(15, formats[i].minuteur + Number(b.dataset.d) * (formats[i].pas || 15));
+    else if (b.dataset.p) formats[i].minuteur = Number(b.dataset.p);
+    if (!b.dataset.t) raz();
     dessiner();
-  });
-  el.querySelectorAll('[data-d]').forEach(b => b.onclick = () => {
-    if (timer) return;                                   // réglable à l'arrêt seulement
-    formats[i].minuteur = Math.max(15, formats[i].minuteur + Number(b.dataset.d) * (formats[i].pas || 15));
-    raz(); dessiner();
-  });
-  el.querySelector('.puces').onclick = e => { if (e.target.dataset.f) { i = Number(e.target.dataset.f); raz(); dessiner(); } };
+  };
+  el.querySelector('.formats').onclick = e => { if (e.target.dataset.f) { i = Number(e.target.dataset.f); raz(); dessiner(); } };
   el.querySelector('[data-go]').onclick = async () => { await basculer(); dessiner(); };
   el.querySelector('[data-raz]').onclick = () => { raz(); dessiner(); };
   dessiner();
