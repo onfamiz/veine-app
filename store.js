@@ -25,6 +25,19 @@ export function supprimer(id) { retirer(id); marquer(id); }
 export function recevoir(seance) { retirer(seance.id); ajouter(seance); }
 export function toutEffacer() { seances = []; attente = {}; sauver(); ecrire('attente', attente); }
 
+// Fusion d'exercices (config « fusions ») : les anciennes séances sont mises à jour une fois pour toutes.
+export function migrer(fusions) {
+  let change = false;
+  for (const s of seances) for (const e of s.exercices) {
+    const f = fusions[e.id];
+    if (!f) continue;
+    if (f.note && !(e.note || '').toLowerCase().includes(f.note.slice(0, 4).toLowerCase())) e.note = e.note ? `${f.note} - ${e.note}` : f.note;
+    e.id = f.vers; change = true;
+    if (s.terminee) marquer(s.id);
+  }
+  if (change) sauver();
+}
+
 export function derniereSeance(type, saufId) {
   return terminees().find(s => s.type === type && s.id !== saufId);
 }

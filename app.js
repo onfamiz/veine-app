@@ -2,12 +2,14 @@ import * as db from './store.js';
 import * as sync from './sync.js';
 import { afficherChrono } from './chrono.js';
 import { ecranCommu } from './commu.js';
+import * as recap from './recap.js';
 import { esc, enDate, jour, nb } from './outils.js';
 
 const config = await fetch('exercices.json', { cache: 'no-store' }).then(r => r.json());
 const reglages = await fetch('config.json', { cache: 'no-store' }).then(r => r.json());
 // Sur GitHub Pages, le compte se déduit de l'adresse.
 const proprietaire = reglages.proprietaire || (location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] : '');
+db.migrer(config.fusions || {});
 const vue = document.getElementById('vue');
 const ouverts = new Set();
 let toutVoir = false;
@@ -131,43 +133,14 @@ function ecranHisto() {
   }).join('') || '<p class="doux">Rien pour l\'instant. Importe ton historique depuis l\'onglet Récap.</p>');
 }
 
-const favori = liste => Object.entries(liste.filter(Boolean).reduce((a, x) => (a[x] = (a[x] || 0) + 1, a), {})).sort((a, b) => b[1] - a[1])[0];
-
-function ecranRecap() {
-  const toutes = db.terminees();
-  const principales = toutes.filter(s => !type(s.type).annexe);
-  const lundi = new Date(); lundi.setHours(0, 0, 0, 0); lundi.setDate(lundi.getDate() - (lundi.getDay() + 6) % 7);
-  const semaine = principales.filter(s => enDate(s.date) >= lundi).length;
-  const records = {};
-  toutes.forEach(s => s.exercices.forEach(e => {
-    if (exo(e.id).assistance || !e.fait) return;
-    e.series.forEach(x => { if (!x.echauffement && x.poids > (records[e.id]?.poids || 0)) records[e.id] = { poids: x.poids, date: s.date }; });
-  }));
-  const carte = (titre, f) => `<div class="carte"><span class="doux">${titre}</span><div class="stat">${f ? esc(f[0]) : '–'}</div><span class="doux">${f ? f[1] + ' fois' : ''}</span></div>`;
-  vue.innerHTML = `<h1>Récap</h1>
-    <div class="hero">Cette semaine<strong>${semaine}</strong>séance${semaine > 1 ? 's' : ''}</div>
-    <div class="grille">
-      ${carte('Partenaire préféré', favori(principales.flatMap(s => s.partenaires)))}
-      ${carte('Séance favorite', favori(principales.map(s => type(s.type).nom)))}
-      ${carte('Lieu favori', favori(principales.map(s => s.lieu)))}
-      <div class="carte"><span class="doux">Au total</span><div class="stat">${principales.length}</div><span class="doux">séances</span></div>
-    </div>
-    <h2>Records</h2>
-    <div class="carte">${Object.entries(records).sort((a, b) => b[1].poids - a[1].poids).map(([id, r]) =>
-      `<div class="ligne"><span>${esc(exo(id).nom)}<br><span class="doux">${jour(r.date)}</span></span><b>${nb(r.poids)} kg</b></div>`).join('') || '<span class="doux">Pas encore de record.</span>'}</div>
-    <h2>Sauvegarde</h2>
-    <label class="gros">Importer des séances<input type="file" accept=".json,application/json" data-import hidden></label>
-    <button class="discret" data-act="exporter">Exporter mes séances</button>`;
-}
-
 /* ---------- Navigation et actions ---------- */
 function afficher() {
   const [page, id] = (location.hash.slice(1) || 'new').split('/');
   document.querySelectorAll('nav a:not(.plus)').forEach(a => a.classList.toggle('actif', a.hash === '#' + page));
   if (page === 'seance') ecranSeance(id);
   else if (page === 'histo') ecranHisto();
-  else if (page === 'recap') ecranRecap();
-  else if (page === 'commu') ecranCommu(vue, proprietaire);
+  else if (page === 'recap') recap.ecranRecap(vue, { db, type, exo });
+  else if (page === 'commu') ecranCommu(vue, proprietaire, reglages.version);
   else if (page === 'chrono') afficherChrono(vue, config.chrono);
   else ecranNouvelle();
 }
@@ -182,6 +155,8 @@ const lire = v => { const x = parseFloat(v.replace(',', '.')); return Number.isF
 const actions = {
   demarrer: d => demarrer(d.id),
   exporter: () => db.exporter(),
+  courbe: d => recap.choisir(d.id),
+  records: () => recap.basculerRecords(),
   fantome: () => { sync.basculerFantome(); },
   synchro: () => { sync.synchroniser(); },
   deconnexion: () => sync.deconnecter(),
@@ -225,7 +200,7 @@ vue.addEventListener('click', e => {
   actions[b.dataset.act](b.dataset, s);
   db.sauver();
   // Modifier une séance déjà terminée la renvoie vers les logs.
-  if (s?.terminee && !['ouvrir', 'toutvoir', 'panneau', 'supprimer', 'terminer'].includes(b.dataset.act)) db.marquer(s.id);
+  if (s?.terminee && !['ouvrir', 'toutvoir', 'panneau', 'courbe', 'records', 'supprimer', 'terminer'].includes(b.dataset.act)) db.marquer(s.id);
   afficher();
 });
 

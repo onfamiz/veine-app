@@ -65,3 +65,17 @@ nav a.plus { padding:0; }
 nav svg { display:block; }
 .large { width:100%; text-align:left; border-top:1px solid #EEECE9; }
 .puces.fin { justify-content:flex-end; }
+
+.barre { display:grid; grid-template-columns:128px 1fr 26px; align-items:center; gap:10px; min-height:34px; font-size:14px; }
+.barre i { display:block; height:8px; border-radius:4px; background:#EEECF2; overflow:hidden; }
+.barre b { display:block; height:100%; border-radius:4px; background:var(--violet); }
+.barre em { font-style:normal; font-weight:700; text-align:right; }
+.graphe { width:100%; height:auto; display:block; }
+.graphe .axe { font-size:9.500px; fill:var(--doux); }
+.graphe .val { font-size:10px; font-weight:700; fill:var(--encre); }
+.defile { flex-wrap:nowrap; overflow-x:auto; padding-bottom:10px; scrollbar-width:none; }
+.defile .puce { flex:none; }
+.moyen { color:#A8641A; }
+.tard { color:#B03A3A; }
+.barre span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.version { text-align:center; margin-top:8px; }

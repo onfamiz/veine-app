@@ -17,6 +17,67 @@
     {"nom": "30 / 30 s", "travail": 30, "repos": 30},
     {"nom": "3 / 1 min", "travail": 180, "repos": 60}
   ],
+  "fusions": {
+    "corde": {
+      "vers": "corde-a-sauter"
+    },
+    "curl-marteau-assis": {
+      "vers": "curl-marteau",
+      "note": "assis"
+    },
+    "developpe-militaire": {
+      "vers": "developpe-militaire-barre"
+    },
+    "developpe-militaire-barre-assis": {
+      "vers": "developpe-militaire-barre",
+      "note": "assis"
+    },
+    "elevations-laterales-assises": {
+      "vers": "elevations-laterales",
+      "note": "assises"
+    },
+    "elevations-laterales-debout": {
+      "vers": "elevations-laterales",
+      "note": "debout"
+    },
+    "poulie-triceps-avec-dossier": {
+      "vers": "poulie-triceps",
+      "note": "avec dossier"
+    },
+    "poulie-triceps-classique": {
+      "vers": "poulie-triceps"
+    },
+    "poulies-vers-le-bas": {
+      "vers": "double-poulie-vers-le-bas"
+    },
+    "presse-classique": {
+      "vers": "presse-a-cuisses"
+    },
+    "tirage-horizontal-fixe": {
+      "vers": "tirage-horizontal",
+      "note": "fixe"
+    },
+    "traction-prise-large": {
+      "vers": "tractions-assistees",
+      "note": "prise large"
+    },
+    "tractions-delestees-ecartees": {
+      "vers": "tractions-assistees",
+      "note": "délestées écartées"
+    },
+    "shadow-jab": {
+      "vers": "shadow-boxing",
+      "note": "jab"
+    },
+    "shadow-jab-direct": {
+      "vers": "shadow-boxing",
+      "note": "jab-direct"
+    },
+    "shadow-jab-direct-crochet": {
+      "vers": "shadow-boxing",
+      "note": "jab-direct-crochet"
+    }
+  },
   "exercices": [
     {"id": "abdos", "nom": "Abdos", "types": [], "partout": true, "icone": "abdos", "champs": ["duree", "rounds"]},
     {"id": "arme-de-bras-hand", "nom": "Arme de bras hand", "types": ["reeduc"], "champs": ["reps", "poids"]},
@@ -24,13 +85,11 @@
     {"id": "calf-raises-halteres", "nom": "Calf raises haltères", "types": ["jambes"], "champs": ["reps", "poids"]},
     {"id": "cardio-sac", "nom": "Cardio sac", "types": ["boxe"], "champs": ["duree", "rounds"]},
     {"id": "circuit-renforcement", "nom": "Circuit renforcement", "types": ["circuit"], "champs": ["duree", "rounds"]},
-    {"id": "corde", "nom": "Corde", "types": ["boxe"], "champs": ["duree", "rounds"]},
     {"id": "corde-a-sauter", "nom": "Corde à sauter", "types": ["boxe"], "champs": ["duree", "rounds"]},
     {"id": "course-a-pied", "nom": "Course à pied", "types": ["course"], "champs": ["duree", "distance"]},
     {"id": "curl-alterne-assis", "nom": "Curl alterné assis", "types": ["bras"], "champs": ["reps", "poids"]},
     {"id": "curl-barre-debout", "nom": "Curl barre debout", "types": ["bras"], "champs": ["reps", "poids"]},
     {"id": "curl-marteau", "nom": "Curl marteau", "types": ["bras"], "champs": ["reps", "poids"]},
-    {"id": "curl-marteau-assis", "nom": "Curl marteau assis", "types": ["bras"], "champs": ["reps", "poids"]},
     {"id": "curl-pupitre", "nom": "Curl pupitre", "types": ["bras"], "champs": ["reps", "poids"]},
     {"id": "dips-machine", "nom": "Dips machine", "types": ["bras"], "champs": ["reps", "poids"]},
     {"id": "divergent-machine", "nom": "Divergent machine", "types": ["dos"], "champs": ["reps", "poids"]},
@@ -43,9 +102,7 @@
     {"id": "developpe-incline-barre", "nom": "Développé incliné barre", "types": ["pecs"], "champs": ["reps", "poids"]},
     {"id": "developpe-incline-guide", "nom": "Développé incliné guidé", "types": ["pecs"], "champs": ["reps", "poids"]},
     {"id": "developpe-incline-halteres", "nom": "Développé incliné haltères", "types": ["pecs"], "champs": ["reps", "poids"]},
-    {"id": "developpe-militaire", "nom": "Développé militaire", "types": ["epaules"], "champs": ["reps", "poids"]},
     {"id": "developpe-militaire-barre", "nom": "Développé militaire barre", "types": ["epaules"], "champs": ["reps", "poids"]},
-    {"id": "developpe-militaire-barre-assis", "nom": "Développé militaire barre assis", "types": ["epaules"], "champs": ["reps", "poids"]},
     {"id": "developpe-militaire-halteres-assis", "nom": "Développé militaire haltères assis", "types": ["epaules"], "champs": ["reps", "poids"]},
     {"id": "developpe-militaire-halteres-debout", "nom": "Développé militaire haltères debout", "types": ["epaules"], "champs": ["reps", "poids"]},
     {"id": "essuie-glace", "nom": "Essuie glace", "types": ["reeduc"], "champs": ["reps", "poids"]},
@@ -64,20 +121,13 @@
     {"id": "poulie-haute-barre-plate", "nom": "Poulie haute barre plate", "types": ["bras"], "champs": ["reps", "poids"]},
     {"id": "poulie-haute-cordes", "nom": "Poulie haute cordes", "types": ["bras"], "champs": ["reps", "poids"]},
     {"id": "poulie-triceps", "nom": "Poulie triceps", "types": ["bras"], "champs": ["reps", "poids"]},
-    {"id": "poulie-triceps-avec-dossier", "nom": "Poulie triceps avec dossier", "types": ["bras"], "champs": ["reps", "poids"]},
-    {"id": "poulie-triceps-classique", "nom": "Poulie triceps classique", "types": ["bras"], "champs": ["reps", "poids"]},
-    {"id": "poulies-vers-le-bas", "nom": "Poulies vers le bas", "types": ["pecs"], "champs": ["reps", "poids"]},
     {"id": "poulies-ecartes", "nom": "Poulies écartés", "types": ["pecs"], "champs": ["reps", "poids"]},
     {"id": "presse-assise", "nom": "Presse assise", "types": ["jambes"], "champs": ["reps", "poids"]},
-    {"id": "presse-classique", "nom": "Presse classique", "types": ["jambes"], "champs": ["reps", "poids"]},
     {"id": "presse-mollets", "nom": "Presse mollets", "types": ["jambes"], "champs": ["reps", "poids"]},
     {"id": "presse-a-cuisses", "nom": "Presse à cuisses", "types": ["jambes"], "champs": ["reps", "poids"]},
     {"id": "rowing-barre", "nom": "Rowing barre", "types": ["dos"], "champs": ["reps", "poids"]},
     {"id": "sac-de-frappe", "nom": "Sac de frappe", "types": ["boxe"], "champs": ["duree", "rounds"]},
     {"id": "seated-triceps-press", "nom": "Seated triceps press", "types": ["bras"], "champs": ["reps", "poids"]},
-    {"id": "shadow-jab", "nom": "Shadow - jab", "types": ["boxe"], "champs": ["duree", "rounds"]},
-    {"id": "shadow-jab-direct", "nom": "Shadow - jab-direct", "types": ["boxe"], "champs": ["duree", "rounds"]},
-    {"id": "shadow-jab-direct-crochet", "nom": "Shadow - jab-direct-crochet", "types": ["boxe"], "champs": ["duree", "rounds"]},
     {"id": "shadow-boxing", "nom": "Shadow boxing", "types": ["boxe"], "champs": ["duree", "rounds"]},
     {"id": "souleve-de-terre", "nom": "Soulevé de terre", "types": ["jambes"], "champs": ["reps", "poids"]},
     {"id": "squat-barre", "nom": "Squat barre", "types": ["jambes"], "champs": ["reps", "poids"]},
@@ -87,15 +137,10 @@
     {"id": "tapis-de-marche", "nom": "Tapis de marche", "types": ["cardio", "epaules"], "champs": ["duree", "pente", "vitesse"]},
     {"id": "technique-sac", "nom": "Technique sac", "types": ["boxe"], "champs": ["duree", "rounds"]},
     {"id": "tirage-horizontal", "nom": "Tirage horizontal", "types": ["dos"], "champs": ["reps", "poids"]},
-    {"id": "tirage-horizontal-fixe", "nom": "Tirage horizontal fixe", "types": ["dos"], "champs": ["reps", "poids"]},
     {"id": "tirage-vertical-divergent", "nom": "Tirage vertical divergent", "types": ["dos"], "champs": ["reps", "poids"]},
     {"id": "tirage-vertical-prise-large", "nom": "Tirage vertical prise large", "types": ["dos"], "champs": ["reps", "poids"]},
-    {"id": "traction-prise-large", "nom": "Traction prise large", "types": ["dos"], "champs": ["reps", "poids"], "assistance": true},
     {"id": "tractions-assistees", "nom": "Tractions assistées", "types": ["dos"], "champs": ["reps", "poids"], "assistance": true},
-    {"id": "tractions-delestees-ecartees", "nom": "Tractions délestées écartées", "types": ["dos"], "champs": ["reps", "poids"], "assistance": true},
     {"id": "upright-row", "nom": "Upright row", "types": ["epaules"], "champs": ["reps", "poids"]},
-    {"id": "elevations-laterales", "nom": "Élévations latérales", "types": ["epaules"], "champs": ["reps", "poids"]},
-    {"id": "elevations-laterales-assises", "nom": "Élévations latérales assises", "types": ["epaules"], "champs": ["reps", "poids"]},
-    {"id": "elevations-laterales-debout", "nom": "Élévations latérales debout", "types": ["epaules"], "champs": ["reps", "poids"]}
+    {"id": "elevations-laterales", "nom": "Élévations latérales", "types": ["epaules"], "champs": ["reps", "poids"]}
   ]
 }

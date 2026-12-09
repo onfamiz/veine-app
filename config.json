@@ -1,5 +1,6 @@
 {
   "proprietaire": "",
   "depotLogs": "veine-logs",
-  "tailleFil": 4
+  "tailleFil": 4,
+  "version": "0.3.0"
 }

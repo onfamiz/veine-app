@@ -2,7 +2,7 @@
 import * as sync from './sync.js';
 import { esc, jour } from './outils.js';
 
-export function ecranCommu(vue, proprietaire) {
+export function ecranCommu(vue, proprietaire, version) {
   const c = sync.infos();
   if (!c) {
     vue.innerHTML = `<h1>Communauté</h1><p class="doux">Connecte-toi pour sauvegarder tes séances et voir les autres.</p>
@@ -11,11 +11,12 @@ export function ecranCommu(vue, proprietaire) {
         <label class="ligne"><span class="doux">Clé</span><input name="jeton" type="password" required autocomplete="current-password"></label>
         <label class="ligne"><span class="doux">Compte GitHub</span><input name="proprietaire" required autocapitalize="none" value="${esc(proprietaire)}"></label>
         <button class="gros">Se connecter</button>
-      </form>`;
+      </form>
+      <p class="doux version">Veine v${esc(version)}</p>`;
     return;
   }
   vue.innerHTML = `<h1>Communauté</h1>
-    <button class="fantome ${c.visible ? '' : 'on'}" data-act="fantome" aria-pressed="${!c.visible}">
+    <button class="fantome ${c.visible ? 'on' : ''}" data-act="fantome" aria-pressed="${!c.visible}">
       <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V11a7 7 0 0 1 14 0v10l-3-2.200-2 2.200-2-2.200-2 2.200-2-2.200z"/><path d="M9.500 11h.01M14.500 11h.01"/></svg>
       <span>Mode fantôme ${c.visible ? 'éteint' : 'activé'}</span><small>${c.visible ? 'Tu vois et tu es vu' : 'Invisible : tu ne vois personne et personne ne te voit'}</small></button>
     ${c.visible ? (c.fil || []).map(s => `<div class="carte"><b>${esc(s.pseudo)}</b> · ${esc(s.nom)}<br>
@@ -23,5 +24,6 @@ export function ecranCommu(vue, proprietaire) {
       || '<p class="doux">Personne pour le moment.</p>' : ''}
     <p class="doux">Connecté : ${esc(c.pseudo)}. ${esc(sync.etat)}</p>
     <button class="discret" data-act="synchro">Synchroniser</button>
-    <button class="discret" data-act="deconnexion">Se déconnecter</button>`;
+    <button class="discret" data-act="deconnexion">Se déconnecter</button>
+    <p class="doux version">Veine v${esc(version)}</p>`;
 }
