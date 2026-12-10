@@ -1,7 +1,19 @@
 {
   "trophees": [
-    { "id": "gambettes", "nom": "Gambettes",              "description": "Une séance jambes",                  "niveau": "commun", "icone": "jambes",     "regle": { "genre": "seances", "type": "jambes", "min": 1 } },
-    { "id": "bibi",      "nom": "Le bibi",                "description": "Une séance bras",                    "niveau": "commun", "icone": "bras",       "regle": { "genre": "seances", "type": "bras", "min": 1 } },
-    { "id": "communaute","nom": "Membre de la communauté","description": "Une séance avec un autre membre",    "niveau": "rare",   "icone": "communaute", "regle": { "genre": "seances", "avecMembre": true, "min": 1 } }
+    {"id": "gambettes", "nom": "Gambettes", "description": "Une séance jambes", "niveau": "commun", "icone": "jambes", "regle": {"genre": "seances", "type": "jambes", "min": 1}},
+    {"id": "bibi", "nom": "Le bibi", "description": "Une séance bras", "niveau": "commun", "icone": "bras", "regle": {"genre": "seances", "type": "bras", "min": 1}},
+    {"id": "communaute", "nom": "Membre de la communauté", "description": "Une séance avec un autre membre", "niveau": "rare", "icone": "communaute", "regle": {"genre": "seances", "avecMembre": true, "min": 1}},
+    {"id": "habitue", "nom": "Habitué", "description": "10 séances", "niveau": "commun", "icone": "haltere", "regle": {"genre": "seances", "min": 10}},
+    {"id": "pilier", "nom": "Pilier", "description": "50 séances", "niveau": "commun", "icone": "pilier", "regle": {"genre": "seances", "min": 50}},
+    {"id": "centurion", "nom": "Centurion", "description": "100 séances", "niveau": "rare", "icone": "centurion", "regle": {"genre": "seances", "min": 100}},
+    {"id": "triple", "nom": "Triplé", "description": "3 séances de muscu dans la semaine", "niveau": "commun", "icone": "triple", "regle": {"genre": "semaine", "min": 3, "muscu": true}},
+    {"id": "metronome", "nom": "Métronome", "description": "4 semaines d'affilée", "niveau": "commun", "icone": "metronome", "regle": {"genre": "serieSemaines", "min": 4}},
+    {"id": "increvable", "nom": "Increvable", "description": "12 semaines d'affilée", "niveau": "rare", "icone": "increvable", "regle": {"genre": "serieSemaines", "min": 12}},
+    {"id": "tour-complet", "nom": "Tour complet", "description": "Tout le split en une semaine", "niveau": "rare", "icone": "circuit", "regle": {"genre": "semaineComplete", "types": ["pecs", "dos", "epaules", "bras", "jambes"]}},
+    {"id": "cogneur", "nom": "Cogneur", "description": "10 séances de boxe", "niveau": "commun", "icone": "boxe", "regle": {"genre": "seances", "type": "boxe", "min": 10}},
+    {"id": "binome", "nom": "Binôme", "description": "5 séances avec le même partenaire", "niveau": "commun", "icone": "binome", "regle": {"genre": "memePartenaire", "min": 5}},
+    {"id": "bande", "nom": "Bande de potes", "description": "5 membres différents", "niveau": "rare", "icone": "bande", "regle": {"genre": "membresDistincts", "min": 5}},
+    {"id": "resolution", "nom": "Résolution", "description": "Une séance un 1er janvier", "niveau": "rare", "icone": "calendrier", "regle": {"genre": "jour", "jour": "01-01"}},
+    {"id": "noel", "nom": "Père Noël", "description": "Une séance un 25 décembre", "niveau": "rare", "icone": "flocon", "regle": {"genre": "jour", "jour": "12-25"}}
   ]
 }

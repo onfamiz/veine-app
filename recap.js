@@ -96,7 +96,7 @@ export function ecranRecap(vue, { db, type, exo, visiteur, trophees, membres }) 
     <div class="carte">${(toutRecords ? liste : liste.slice(0, 8)).map(([id, r]) =>
       `<div class="ligne"><span>${esc(exo(id).nom)}<br><span class="doux">${jour(r.date)}</span></span><b>${nb(r.poids)} kg</b></div>`).join('') || '<span class="doux">Pas encore de record.</span>'}</div>
     ${liste.length > 8 ? `<button class="discret" data-act="records">${toutRecords ? 'Réduire' : 'Tout voir'}</button>` : ''}`}
-    ${vueTrophees(trophees, toutes, { membres })}
+    ${vueTrophees(trophees, toutes, { membres, estSplit: id => !!type(id).split })}
     ${visiteur ? '' : `<h2>Sauvegarde</h2>
     <label class="gros">Importer des séances<input type="file" accept=".json,application/json" data-import hidden></label>
     <button class="discret" data-act="exporter">Exporter mes séances</button>`}`;

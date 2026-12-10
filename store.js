@@ -64,15 +64,16 @@ export function exporter() {
   a.download = 'veine-seances.json';
   a.click();
 }
-// Un import remplace tout. Les anciennes séances sont aussi retirées des logs à la prochaine synchro.
-export async function importer(fichier, confirmer) {
+// Un import AJOUTE les séances du fichier, sans jamais écraser ni supprimer celles de l'appli :
+// une séance dont l'identifiant existe déjà est ignorée. Renvoie { ajoutees, ignorees }.
+export async function importer(fichier) {
   const data = JSON.parse(await fichier.text());
   const valide = s => s.id && s.date && s.type && Array.isArray(s.exercices);
   if (!Array.isArray(data.seances) || !data.seances.length || !data.seances.every(valide)) throw new Error('format');
-  if (seances.length && !confirmer(`Remplacer les ${seances.length} séances de l'appli par les ${data.seances.length} du fichier ?`)) return null;
-  const anciennes = [...seances.map(s => s.id), ...Object.keys(lire('shas', {}))];
-  seances = data.seances;
+  const connus = new Set(seances.map(s => s.id));
+  const nouvelles = data.seances.filter((s, i, l) => !connus.has(s.id) && l.findIndex(x => x.id === s.id) === i);
+  seances = [...seances, ...nouvelles];
   sauver();
-  new Set([...anciennes, ...seances.map(s => s.id)]).forEach(marquer);
-  return seances.length;
+  nouvelles.forEach(s => marquer(s.id));
+  return { ajoutees: nouvelles.length, ignorees: data.seances.length - nouvelles.length };
 }

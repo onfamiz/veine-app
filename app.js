@@ -25,7 +25,7 @@ const exo = id => config.exercices.find(e => e.id === id) || { id, nom: id, cham
 const aujourdhui = () => new Date().toLocaleDateString('sv-SE');
 const resume = e => e.series.filter(s => !s.echauffement).map(s =>
   s.poids !== undefined && s.reps !== undefined ? `${s.reps}×${nb(s.poids)}`
-    : exo(e.id).champs.filter(c => s[c] !== undefined).map(c => `${nb(s[c])} ${config.champs[c].nom.toLowerCase()}`).join(', ')
+    : exo(e.id).champs.filter(c => s[c] !== undefined).map(c => `${nb(s[c])} ${config.champs[c].court || config.champs[c].nom.toLowerCase()}`).join(', ')
 ).join(' · ');
 const serieVide = id => Object.fromEntries(exo(id).champs.map(c => [c, config.champs[c].defaut]));
 const uniques = liste => [...new Set(liste.filter(Boolean))];
@@ -228,8 +228,8 @@ vue.addEventListener('input', e => {
 vue.addEventListener('change', async e => {
   if (!e.target.matches('[data-import]')) return;
   try {
-    const n = await db.importer(e.target.files[0], m => confirm(m));
-    if (n) alert(`${n} séances importées 💜`);
+    const { ajoutees, ignorees } = await db.importer(e.target.files[0]);
+    alert(ajoutees ? `${ajoutees} séance${ajoutees > 1 ? 's' : ''} ajoutée${ajoutees > 1 ? 's' : ''}${ignorees ? `, ${ignorees} déjà présente${ignorees > 1 ? 's' : ''}` : ''}.` : 'Rien à ajouter : tout est déjà dans l\'appli.');
   }
   catch { alert('Fichier illisible : choisis veine-seances.json.'); }
   afficher();
