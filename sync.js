@@ -5,6 +5,7 @@
 //   config.json « membres »    : liste des pseudos autorisés (sinon membres.json dans les logs, facultatif)
 import * as db from './store.js';
 import * as amis from './amis.js';
+import { idDe } from './outils.js';
 
 const RACINE = db.ENV === 'dev' ? '_dev/' : '';
 let compte = db.lire('compte', null);
@@ -164,7 +165,7 @@ export function synchroniser() {
 
 export async function connecter({ pseudo, jeton, proprietaire }) {
   const c = { jeton: jeton.trim(), proprietaire: proprietaire.trim(), depot: reglages.depotLogs, moi: amis.vide(), cache: {} };
-  let nom = pseudo.replace(/[^\p{L}\p{N}-]/gu, '');
+  let nom = idDe(pseudo.replace(/[^\p{L}\p{N}-]/gu, ''));   // on peut se connecter avec le nom affiché ou le trigramme
   if (!nom) throw new Error('Choisis un pseudo (lettres et chiffres).');
   let d;
   try { d = await lireDepot(c); } catch (e) { throw new Error(message(e)); }

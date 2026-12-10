@@ -2,7 +2,7 @@
   "proprietaire": "",
   "depotLogs": "veine-logs",
   "tailleFil": 4,
-  "version": "1.2.0",
+  "version": "1.2.1",
   "typesRetires": [
     "reeduc"
   ],
@@ -26,5 +26,14 @@
       "Chloé": "CAD",
       "Chloe": "CAD"
     }
+  },
+  "noms": {
+    "APO": "Arth",
+    "ACU": "Aurelito",
+    "MMA": "Marmate",
+    "NCO": "Lacsi",
+    "LPO": "LPO",
+    "BAT": "BAT",
+    "CAD": "CAD"
   }
 }

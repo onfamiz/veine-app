@@ -3,3 +3,9 @@ export const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;',
 export const enDate = iso => new Date(iso + 'T12:00');
 export const jour = (iso, opts = { day: 'numeric', month: 'short' }) => enDate(iso).toLocaleDateString('fr-FR', opts);
 export const nb = v => String(v).replace('.', ',');
+
+// Noms affichés : les logs gardent le trigramme (APO, NCO…), config.json « noms » donne le nom montré dans l'appli.
+let noms = {};
+export const regler = table => { noms = table || {}; };
+export const affiche = id => noms[id] || id;
+export const idDe = nom => Object.keys(noms).find(k => noms[k].toLowerCase() === String(nom).toLowerCase()) || nom;

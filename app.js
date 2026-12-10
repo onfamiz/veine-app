@@ -3,10 +3,11 @@ import * as sync from './sync.js';
 import { afficherChrono } from './chrono.js';
 import { ecranCommu } from './commu.js';
 import * as recap from './recap.js';
-import { esc, enDate, jour, nb } from './outils.js';
+import { esc, enDate, jour, nb, regler, affiche, idDe } from './outils.js';
 
 const config = await fetch('exercices.json', { cache: 'no-store' }).then(r => r.json());
 const reglages = await fetch('config.json', { cache: 'no-store' }).then(r => r.json());
+regler(reglages.noms);
 // Sur GitHub Pages, le compte se déduit de l'adresse.
 const proprietaire = reglages.proprietaire || (location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] : '');
 db.migrer(config.fusions || {}, (reglages.renommages || {})[db.lire('proprietaireDonnees', null)] || {}, reglages.typesRetires || []);
@@ -100,7 +101,7 @@ function ecranSeance(id) {
   const moi = sync.infos()?.pseudo;
   const membres = (sync.infos()?.membres || []).filter(m => m !== moi);
   const potes = uniques([...s.partenaires, ...membres, ...db.terminees().flatMap(x => x.partenaires)]);
-  const puce = (p, on) => `<button class="puce ${on ? 'on' : ''}" data-act="pote" data-nom="${esc(p)}">${membres.includes(p) ? '@' : ''}${esc(p)}</button>`;
+  const puce = (p, on) => `<button class="puce ${on ? 'on' : ''}" data-act="pote" data-nom="${esc(p)}">${membres.includes(p) ? '@' : ''}${esc(affiche(p))}</button>`;
   const dispo = config.exercices.filter(e => (toutVoir || e.partout || e.types.includes(s.type)) && !s.exercices.some(x => x.id === e.id))
     .sort((x, y) => !!x.partout - !!y.partout);
   vue.innerHTML = `<a class="doux" href="#${s.terminee ? 'histo' : 'new'}">← Retour</a><h1>${type(s.type).nom}</h1>
@@ -129,7 +130,7 @@ function ecranHisto() {
     const m = jour(s.date, { month: 'long', year: 'numeric' });
     const titre = m !== mois ? `<h2>${mois = m}</h2>` : '';
     return `${titre}<a class="carte ligne" href="#seance/${s.id}"><span><b>${type(s.type).nom}</b><br>
-      <span class="doux">${jour(s.date, { weekday: 'short', day: 'numeric' })} · ${esc(s.lieu)} · ${esc(s.partenaires.join(', ') || 'Solo')}</span></span><span class="doux">Modifier</span></a>`;
+      <span class="doux">${jour(s.date, { weekday: 'short', day: 'numeric' })} · ${esc(s.lieu)} · ${esc(s.partenaires.map(affiche).join(', ') || 'Solo')}</span></span><span class="doux">Modifier</span></a>`;
   }).join('') || '<p class="doux">Rien pour l\'instant. Importe ton historique depuis l\'onglet Récap.</p>');
 }
 
@@ -167,7 +168,7 @@ const actions = {
   amiAjouter: d => sync.ajouterAmi(d.p),
   amiRefuser: d => sync.refuserAmi(d.p),
   amiAnnuler: d => sync.annulerAmi(d.p),
-  amiSupprimer: d => { if (confirm(`Retirer ${d.p} de tes amis ?`)) sync.refuserAmi(d.p); },
+  amiSupprimer: d => { if (confirm(`Retirer ${affiche(d.p)} de tes amis ?`)) sync.refuserAmi(d.p); },
   synchro: () => { sync.synchroniser(); },
   deconnexion: () => sync.deconnecter(),
   // Vide le cache du téléphone et recharge : récupère la dernière version publiée.
@@ -188,7 +189,7 @@ const actions = {
   },
   valider: (d, s) => { s.exercices[d.n].fait = true; ouverts.delete(+d.n); },
   pote: (d, s) => s.partenaires = s.partenaires.includes(d.nom) ? s.partenaires.filter(p => p !== d.nom) : [...s.partenaires, d.nom],
-  nvpote: (d, s) => { const nom = prompt('Prénom du partenaire')?.trim(); if (nom && !s.partenaires.includes(nom)) s.partenaires.push(nom); },
+  nvpote: (d, s) => { const saisi = prompt('Prénom du partenaire')?.trim(); const nom = saisi && idDe(saisi); if (nom && !s.partenaires.includes(nom)) s.partenaires.push(nom); },
   toutvoir: () => toutVoir = !toutVoir,
   panneau: d => panneau = panneau === d.p ? null : d.p,
   lieu: (d, s) => { s.lieu = d.nom; panneau = null; },

@@ -1,11 +1,11 @@
 // Onglet Profil : le fil de tes amis (et le tien), l'accès aux amis, le compte discret en bas.
 import * as sync from './sync.js';
 import * as db from './store.js';
-import { esc, jour } from './outils.js';
+import { esc, jour, affiche } from './outils.js';
 
 const PERSONNES = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.500" r="3"/><path d="M3 20c0-3.300 2.700-6 6-6s6 2.700 6 6"/><circle cx="17" cy="9.500" r="2.300"/><path d="M17 14.200c2.400.3 4 2.200 4 4.800"/></svg>';
 
-const pied = (c, version) => `<p class="doux compte">Connecté : ${esc(c.pseudo)}. ${esc(sync.etat)}</p>
+const pied = (c, version) => `<p class="doux compte">Connecté : ${esc(affiche(c.pseudo))}. ${esc(sync.etat)}</p>
     <button class="discret" data-act="synchro">Synchroniser</button>
     <button class="discret" data-act="deconnexion">Se déconnecter</button>
     <p class="doux version">Veine v${esc(version)} · <button class="discret" data-act="maj">Forcer la mise à jour</button></p>`;
@@ -24,21 +24,21 @@ export function ecranCommu(vue, proprietaire, version, { type, sous, taille = 4 
     return;
   }
   const membres = new Set(c.membres || []);
-  const nom = n => membres.has(n) ? `<span class="membre">${esc(n)}</span>` : esc(n); // un membre de l'appli s'affiche en violet
+  const nom = n => membres.has(n) ? `<span class="membre">${esc(affiche(n))}</span>` : esc(affiche(n)); // un membre de l'appli s'affiche en violet
   const amis = c.amis || [], recues = c.recues || [], envoyees = c.envoyees || [];
 
   if (sous === 'amis') {
     const libres = [...membres].filter(m => m !== c.pseudo && ![...amis, ...recues, ...envoyees].includes(m)).sort();
     vue.innerHTML = `<a class="retour" href="#commu">← Profil</a><h1>Amis</h1>
-      ${recues.length ? `<h2>Demandes reçues</h2><div class="carte">${recues.map(x => `<div class="ligne"><b>${esc(x)}</b><span>
+      ${recues.length ? `<h2>Demandes reçues</h2><div class="carte">${recues.map(x => `<div class="ligne"><b>${esc(affiche(x))}</b><span>
         <button class="puce on" data-act="amiAjouter" data-p="${esc(x)}">Accepter</button> <button class="puce" data-act="amiRefuser" data-p="${esc(x)}">Refuser</button></span></div>`).join('')}</div>` : ''}
       <h2>Mes amis</h2>
-      <div class="carte">${amis.map(x => `<div class="ligne"><a class="nomami" href="#commu/ami/${encodeURIComponent(x)}">${esc(x)}</a>
+      <div class="carte">${amis.map(x => `<div class="ligne"><a class="nomami" href="#commu/ami/${encodeURIComponent(x)}">${esc(affiche(x))}</a>
         <button class="discret" data-act="amiSupprimer" data-p="${esc(x)}">Supprimer</button></div>`).join('') || '<span class="doux">Aucun ami pour le moment.</span>'}</div>
-      ${envoyees.length ? `<h2>En attente</h2><div class="carte">${envoyees.map(x => `<div class="ligne"><span>${esc(x)} <span class="doux">demande envoyée</span></span>
+      ${envoyees.length ? `<h2>En attente</h2><div class="carte">${envoyees.map(x => `<div class="ligne"><span>${esc(affiche(x))} <span class="doux">demande envoyée</span></span>
         <button class="discret" data-act="amiAnnuler" data-p="${esc(x)}">Annuler</button></div>`).join('')}</div>` : ''}
       <h2>Ajouter un ami</h2>
-      <div class="puces">${libres.map(x => `<button class="puce" data-act="amiAjouter" data-p="${esc(x)}">+ ${esc(x)}</button>`).join('') || '<span class="doux">Tout le monde est déjà dans ta liste.</span>'}</div>`;
+      <div class="puces">${libres.map(x => `<button class="puce" data-act="amiAjouter" data-p="${esc(x)}">+ ${esc(affiche(x))}</button>`).join('') || '<span class="doux">Tout le monde est déjà dans ta liste.</span>'}</div>`;
     return;
   }
 
@@ -50,7 +50,7 @@ export function ecranCommu(vue, proprietaire, version, { type, sous, taille = 4 
   vue.innerHTML = `<h1>Profil</h1>
     <a class="fantome on" href="#commu/amis">${PERSONNES}<span>Amis</span>
       <small>${recues.length ? `${recues.length} demande${recues.length > 1 ? 's' : ''} reçue${recues.length > 1 ? 's' : ''}` : `${amis.length} ami${amis.length > 1 ? 's' : ''}`}</small></a>
-    ${fil.map(s => `<div class="carte"><b>${s.pseudo === c.pseudo ? esc(s.pseudo) : `<a class="nomami" href="#commu/ami/${encodeURIComponent(s.pseudo)}">${esc(s.pseudo)}</a>`}</b> · ${esc(type(s.type).nom)}<br>
+    ${fil.map(s => `<div class="carte"><b>${s.pseudo === c.pseudo ? esc(affiche(s.pseudo)) : `<a class="nomami" href="#commu/ami/${encodeURIComponent(s.pseudo)}">${esc(affiche(s.pseudo))}</a>`}</b> · ${esc(type(s.type).nom)}<br>
       <span class="doux">${jour(s.date, { weekday: 'long', day: 'numeric', month: 'long' })} · ${(s.avec || []).length ? 'avec ' + s.avec.map(nom).join(', ') : 'Solo'}</span></div>`).join('')
       || `<p class="doux">${sync.occupe() || !sync.etat ? 'Chargement…' : 'Aucune séance pour le moment.'}</p>`}
     ${pied(c, version)}`;

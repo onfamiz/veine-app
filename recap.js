@@ -1,5 +1,5 @@
 // Onglet Récap : tout est calculé à partir des séances terminées.
-import { esc, enDate, jour, nb } from './outils.js';
+import { esc, enDate, jour, nb, affiche } from './outils.js';
 
 let choix = null;       // exercice affiché dans la courbe
 let toutRecords = false;
@@ -44,7 +44,7 @@ export function ecranRecap(vue, { db, type, exo, visiteur }) {
   const principales = toutes.filter(s => !type(s.type).annexe);
   const lundi = lundiDe(new Date());
   const semaine = principales.filter(s => lundiDe(enDate(s.date)).getTime() === lundi.getTime()).length;
-  const avec = s => s.partenaires.length ? s.partenaires : ['Solo'];
+  const avec = s => s.partenaires.length ? s.partenaires.map(affiche) : ['Solo'];
   const partenaires = compter(principales.flatMap(avec));
   const lieux = compter(principales.map(s => s.lieu).filter(Boolean));
   const repartition = compter(principales.map(s => type(s.type).nom));
@@ -70,7 +70,7 @@ export function ecranRecap(vue, { db, type, exo, visiteur }) {
   const liste = Object.entries(records).sort((a, b) => b[1].poids - a[1].poids);
 
   const carte = (titre, valeur, sous = '') => `<div class="carte"><span class="doux">${titre}</span><div class="stat">${esc(valeur)}</div><span class="doux">${sous}</span></div>`;
-  vue.innerHTML = `${visiteur ? `<a class="retour" href="#commu/amis">← Amis</a><h1>Récap de ${esc(visiteur)}</h1>` : '<h1>Récap</h1>'}
+  vue.innerHTML = `${visiteur ? `<a class="retour" href="#commu/amis">← Amis</a><h1>Récap de ${esc(affiche(visiteur))}</h1>` : '<h1>Récap</h1>'}
     <div class="hero">Cette semaine<strong>${semaine}</strong>séance${semaine > 1 ? 's' : ''}</div>
     <div class="grille">
       ${carte('Séances', principales.length)}
