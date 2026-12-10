@@ -6,6 +6,7 @@ import * as recap from './recap.js';
 import { esc, enDate, jour, nb, regler, affiche, idDe } from './outils.js';
 
 const config = await fetch('exercices.json', { cache: 'no-store' }).then(r => r.json());
+const trophees = (await fetch('trophees.json', { cache: 'no-store' }).then(r => r.json()).catch(() => ({}))).trophees || [];
 const reglages = await fetch('config.json', { cache: 'no-store' }).then(r => r.json());
 regler(reglages.noms);
 // Sur GitHub Pages, le compte se déduit de l'adresse.
@@ -140,12 +141,12 @@ function afficher() {
   document.querySelectorAll('nav a:not(.plus)').forEach(a => a.classList.toggle('actif', a.hash === '#' + page));
   if (page === 'seance') ecranSeance(id);
   else if (page === 'histo') ecranHisto();
-  else if (page === 'recap') recap.ecranRecap(vue, { db, type, exo });
+  else if (page === 'recap') recap.ecranRecap(vue, { db, type, exo, trophees });
   else if (page === 'commu') {
     if (id !== 'ami') ecranCommu(vue, proprietaire, reglages.version, { type, sous: id, taille: reglages.tailleFil || 4 });
     else if (sync.infos()?.amis?.includes(decodeURIComponent(cible || ''))) {          // récap d'un ami : seulement si l'amitié est acceptée
       const ami = decodeURIComponent(cible);
-      recap.ecranRecap(vue, { db: sync.visiteur(ami), type, exo, visiteur: ami });
+      recap.ecranRecap(vue, { db: sync.visiteur(ami), type, exo, visiteur: ami, trophees });
     } else location.hash = 'commu/amis';
   }
   else if (page === 'chrono') afficherChrono(vue, config.chrono);

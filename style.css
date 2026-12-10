@@ -87,3 +87,6 @@ a.fantome.on { color:#fff; }
 .nomami { color:var(--violet); font-weight:700; text-decoration:none; }
 .retour { display:inline-block; margin-bottom:6px; color:var(--doux); text-decoration:none; }
 .compte { margin-top:20px; }
+.troph { border-radius:20px; padding:16px 14px; background:var(--gris); color:var(--doux); display:flex; flex-direction:column; align-items:center; gap:4px; text-align:center; }
+.troph.on { background:var(--violet); color:#fff; }
+.troph small { font-size:12px; }

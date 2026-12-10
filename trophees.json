@@ -1,0 +1,6 @@
+{
+  "trophees": [
+    { "id": "bras",   "nom": "Bras",   "description": "Une séance bras",   "regle": { "genre": "seances", "type": "bras",   "min": 1 } },
+    { "id": "jambes", "nom": "Jambes", "description": "Une séance jambes", "regle": { "genre": "seances", "type": "jambes", "min": 1 } }
+  ]
+}
