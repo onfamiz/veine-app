@@ -1,0 +1,17 @@
+// Icônes en trait fin (viewBox 48×48), partagées par les tuiles et les trophées.
+export const ICONES = {
+  haltere: 'M6 20v8M12 15v18M36 15v18M42 20v8M12 24h24',
+  dos: 'M10 8c4 4 8 4 14 4s10 0 14-4c0 14-6 20-8 32H18C16 28 10 22 10 8zM24 12v28',
+  epaules: 'M18 12a6 6 0 1 0 12 0a6 6 0 1 0-12 0M8 40c0-12 7-18 16-18s16 6 16 18M15 40v-8M33 40v-8',
+  bras: 'M10 40c8 4 22 2 28-8 2-6-4-12-10-8l-8 2-2-14 6-4-8-2-6 6c-2 10-2 20 0 28z',
+  jambes: 'M18 6l-2 18 4 18M30 6l2 18-4 18M18 6h12M14 42h6M28 42h6',
+  abdos: 'M14 8h20v26c-4 6-16 6-20 0zM24 8v32M14 18h20M14 28h20',
+  boxe: 'M14 30V16a8 8 0 0 1 8-8h8a8 8 0 0 1 8 8v8a8 8 0 0 1-8 8H14zM14 32h18v8H14zM14 18h-3a5 5 0 0 0 0 10h3',
+  cardio: 'M6 26h8l5-12 9 24 5-12h9',
+  course: 'M27 10a4 4 0 1 0 8 0a4 4 0 1 0-8 0M12 22l10-6 8 6 8 2M22 16l-2 14 10 6-2 8M20 30l-6 8H8',
+  circuit: 'M12 18a14 14 0 0 1 24 0M36 8v10H26M36 30a14 14 0 0 1-24 0M12 40V30h10',
+  reeduc: 'M18 8h12v10h10v12H30v10H18V30H8V18h10z',
+  communaute: 'M16 22a6 6 0 1 0 0-12a6 6 0 0 0 0 12zM4 40c0-8 5-12 12-12s12 4 12 12M32 20a5 5 0 1 0 0-10M34 28c6 1 10 5 10 12'
+};
+
+export const svgIcone = (nom, taille = 46) => `<svg aria-hidden="true" width="${taille}" height="${taille}" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONES[nom] || ICONES.haltere}"/></svg>`;

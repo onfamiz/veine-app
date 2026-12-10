@@ -40,7 +40,7 @@ function courbe(points) {
     <text x="34" y="124" class="axe">${jour(points[0].date)}</text><text x="324" y="124" text-anchor="end" class="axe">${jour(points.at(-1).date)}</text></svg>`;
 }
 
-export function ecranRecap(vue, { db, type, exo, visiteur, trophees }) {
+export function ecranRecap(vue, { db, type, exo, visiteur, trophees, membres }) {
   const toutes = db.terminees();
   const principales = toutes.filter(s => !type(s.type).annexe);
   const lundi = lundiDe(new Date());
@@ -96,7 +96,7 @@ export function ecranRecap(vue, { db, type, exo, visiteur, trophees }) {
     <div class="carte">${(toutRecords ? liste : liste.slice(0, 8)).map(([id, r]) =>
       `<div class="ligne"><span>${esc(exo(id).nom)}<br><span class="doux">${jour(r.date)}</span></span><b>${nb(r.poids)} kg</b></div>`).join('') || '<span class="doux">Pas encore de record.</span>'}</div>
     ${liste.length > 8 ? `<button class="discret" data-act="records">${toutRecords ? 'Réduire' : 'Tout voir'}</button>` : ''}`}
-    ${vueTrophees(trophees, toutes)}
+    ${vueTrophees(trophees, toutes, { membres })}
     ${visiteur ? '' : `<h2>Sauvegarde</h2>
     <label class="gros">Importer des séances<input type="file" accept=".json,application/json" data-import hidden></label>
     <button class="discret" data-act="exporter">Exporter mes séances</button>`}`;

@@ -1,6 +1,6 @@
 // Hors ligne : le réseau d'abord (mises à jour immédiates), le cache en secours.
 const CACHE = 'veine';
-const FICHIERS = ['./', 'index.html', 'style.css', 'app.js', 'store.js', 'sync.js', 'amis.js', 'commu.js', 'recap.js', 'trophees.js', 'trophees.json', 'chrono.js', 'outils.js',
+const FICHIERS = ['./', 'index.html', 'style.css', 'app.js', 'store.js', 'sync.js', 'amis.js', 'commu.js', 'recap.js', 'trophees.js', 'icones.js', 'trophees.json', 'chrono.js', 'outils.js',
   'exercices.json', 'config.json', 'marbre.svg', 'icone.png', 'icone-192.png', 'manifest.webmanifest'];
 
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS))); });

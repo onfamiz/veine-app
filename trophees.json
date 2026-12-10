@@ -1,6 +1,7 @@
 {
   "trophees": [
-    { "id": "bras",   "nom": "Bras",   "description": "Une séance bras",   "regle": { "genre": "seances", "type": "bras",   "min": 1 } },
-    { "id": "jambes", "nom": "Jambes", "description": "Une séance jambes", "regle": { "genre": "seances", "type": "jambes", "min": 1 } }
+    { "id": "gambettes", "nom": "Gambettes",              "description": "Une séance jambes",                  "niveau": "commun", "icone": "jambes",     "regle": { "genre": "seances", "type": "jambes", "min": 1 } },
+    { "id": "bibi",      "nom": "Le bibi",                "description": "Une séance bras",                    "niveau": "commun", "icone": "bras",       "regle": { "genre": "seances", "type": "bras", "min": 1 } },
+    { "id": "communaute","nom": "Membre de la communauté","description": "Une séance avec un autre membre",    "niveau": "rare",   "icone": "communaute", "regle": { "genre": "seances", "avecMembre": true, "min": 1 } }
   ]
 }

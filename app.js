@@ -1,4 +1,5 @@
 import * as db from './store.js';
+import { svgIcone } from './icones.js';
 import * as sync from './sync.js';
 import { afficherChrono } from './chrono.js';
 import { ecranCommu } from './commu.js';
@@ -17,20 +18,7 @@ const ouverts = new Set();
 let toutVoir = false;
 let panneau = null; // 'lieu' ou 'potes' quand une liste est dépliée
 
-const ICONES = {
-  haltere: 'M6 20v8M12 15v18M36 15v18M42 20v8M12 24h24',
-  dos: 'M10 8c4 4 8 4 14 4s10 0 14-4c0 14-6 20-8 32H18C16 28 10 22 10 8zM24 12v28',
-  epaules: 'M18 12a6 6 0 1 0 12 0a6 6 0 1 0-12 0M8 40c0-12 7-18 16-18s16 6 16 18M15 40v-8M33 40v-8',
-  bras: 'M10 40c8 4 22 2 28-8 2-6-4-12-10-8l-8 2-2-14 6-4-8-2-6 6c-2 10-2 20 0 28z',
-  jambes: 'M18 6l-2 18 4 18M30 6l2 18-4 18M18 6h12M14 42h6M28 42h6',
-  abdos: 'M14 8h20v26c-4 6-16 6-20 0zM24 8v32M14 18h20M14 28h20',
-  boxe: 'M14 30V16a8 8 0 0 1 8-8h8a8 8 0 0 1 8 8v8a8 8 0 0 1-8 8H14zM14 32h18v8H14zM14 18h-3a5 5 0 0 0 0 10h3',
-  cardio: 'M6 26h8l5-12 9 24 5-12h9',
-  course: 'M27 10a4 4 0 1 0 8 0a4 4 0 1 0-8 0M12 22l10-6 8 6 8 2M22 16l-2 14 10 6-2 8M20 30l-6 8H8',
-  circuit: 'M12 18a14 14 0 0 1 24 0M36 8v10H26M36 30a14 14 0 0 1-24 0M12 40V30h10',
-  reeduc: 'M18 8h12v10h10v12H30v10H18V30H8V18h10z'
-};
-const icone = nom => `<svg aria-hidden="true" width="46" height="46" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONES[nom] || ICONES.haltere}"/></svg>`;
+const icone = nom => svgIcone(nom, 46);
 
 const type = id => config.types.find(t => t.id === id) || { id, nom: id, icone: 'haltere' };
 const exo = id => config.exercices.find(e => e.id === id) || { id, nom: id, champs: ['reps', 'poids'], types: [] };
@@ -141,12 +129,12 @@ function afficher() {
   document.querySelectorAll('nav a:not(.plus)').forEach(a => a.classList.toggle('actif', a.hash === '#' + page));
   if (page === 'seance') ecranSeance(id);
   else if (page === 'histo') ecranHisto();
-  else if (page === 'recap') recap.ecranRecap(vue, { db, type, exo, trophees });
+  else if (page === 'recap') recap.ecranRecap(vue, { db, type, exo, trophees, membres: reglages.membres });
   else if (page === 'commu') {
     if (id !== 'ami') ecranCommu(vue, proprietaire, reglages.version, { type, sous: id, taille: reglages.tailleFil || 4 });
     else if (sync.infos()?.amis?.includes(decodeURIComponent(cible || ''))) {          // récap d'un ami : seulement si l'amitié est acceptée
       const ami = decodeURIComponent(cible);
-      recap.ecranRecap(vue, { db: sync.visiteur(ami), type, exo, visiteur: ami, trophees });
+      recap.ecranRecap(vue, { db: sync.visiteur(ami), type, exo, visiteur: ami, trophees, membres: reglages.membres });
     } else location.hash = 'commu/amis';
   }
   else if (page === 'chrono') afficherChrono(vue, config.chrono);
