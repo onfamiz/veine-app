@@ -135,18 +135,24 @@ function ecranHisto() {
 
 /* ---------- Navigation et actions ---------- */
 function afficher() {
-  const [page, id] = (location.hash.slice(1) || 'new').split('/');
+  const [page, id, cible] = (location.hash.slice(1) || 'new').split('/');
   document.querySelectorAll('nav a:not(.plus)').forEach(a => a.classList.toggle('actif', a.hash === '#' + page));
   if (page === 'seance') ecranSeance(id);
   else if (page === 'histo') ecranHisto();
   else if (page === 'recap') recap.ecranRecap(vue, { db, type, exo });
-  else if (page === 'commu') ecranCommu(vue, proprietaire, reglages.version);
+  else if (page === 'commu') {
+    if (id !== 'ami') ecranCommu(vue, proprietaire, reglages.version, { type, sous: id, taille: reglages.tailleFil || 4 });
+    else if (sync.infos()?.amis?.includes(decodeURIComponent(cible || ''))) {          // récap d'un ami : seulement si l'amitié est acceptée
+      const ami = decodeURIComponent(cible);
+      recap.ecranRecap(vue, { db: sync.visiteur(ami), type, exo, visiteur: ami });
+    } else location.hash = 'commu/amis';
+  }
   else if (page === 'chrono') afficherChrono(vue, config.chrono);
   else ecranNouvelle();
 }
 addEventListener('hashchange', () => {
   ouverts.clear(); toutVoir = false; panneau = null;
-  if (Object.keys(db.enAttente()).length || location.hash === '#commu') sync.synchroniser();
+  if (Object.keys(db.enAttente()).length || location.hash.startsWith('#commu')) sync.synchroniser();
   afficher(); scrollTo(0, 0);
 });
 
@@ -158,7 +164,10 @@ const actions = {
   exporter: () => db.exporter(),
   courbe: d => recap.choisir(d.id),
   records: () => recap.basculerRecords(),
-  fantome: () => { sync.basculerFantome(); },
+  amiAjouter: d => sync.ajouterAmi(d.p),
+  amiRefuser: d => sync.refuserAmi(d.p),
+  amiAnnuler: d => sync.annulerAmi(d.p),
+  amiSupprimer: d => { if (confirm(`Retirer ${d.p} de tes amis ?`)) sync.refuserAmi(d.p); },
   synchro: () => { sync.synchroniser(); },
   deconnexion: () => sync.deconnecter(),
   // Vide le cache du téléphone et recharge : récupère la dernière version publiée.
@@ -253,8 +262,9 @@ document.addEventListener('visibilitychange', async () => {
   if (document.visibilityState !== 'visible') return;
   try {
     const v = (await fetch('config.json', { cache: 'no-store' }).then(r => r.json())).version;
-    if (v && v !== reglages.version) location.reload();
+    if (v && v !== reglages.version) { location.reload(); return; }
   } catch {}
+  sync.synchroniser();                                   // au retour dans l'appli : amis et séances à jour
 });
 
 afficher();

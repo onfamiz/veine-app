@@ -82,3 +82,8 @@ nav svg { display:block; }
 .membre { color:var(--violet); font-weight:600; }
 [hidden] { display:none !important; }
 .puce[data-f] { padding-left:12px; padding-right:12px; }
+a.fantome { text-decoration:none; color:var(--encre); }
+a.fantome.on { color:#fff; }
+.nomami { color:var(--violet); font-weight:700; text-decoration:none; }
+.retour { display:inline-block; margin-bottom:6px; color:var(--doux); text-decoration:none; }
+.compte { margin-top:20px; }

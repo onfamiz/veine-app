@@ -1,8 +1,10 @@
 // Synchronisation avec le dépôt privé des logs.
 //   <pseudo>/seances/<id>.json : une séance par fichier
-//   <pseudo>/public.json       : ce que voit la communauté (rien si fantôme éteint)
+//   <pseudo>/public.json       : séances réduites (date, type, partenaires) : lues par tes amis
+//   <pseudo>/amis.json         : tes demandes et refus d'amitié (voir amis.js)
 //   config.json « membres »    : liste des pseudos autorisés (sinon membres.json dans les logs, facultatif)
 import * as db from './store.js';
+import * as amis from './amis.js';
 
 const RACINE = db.ENV === 'dev' ? '_dev/' : '';
 let compte = db.lire('compte', null);
@@ -16,6 +18,7 @@ const garder = () => db.ecrire('compte', compte);
 
 export function initialiser(config, types, rappel) {
   reglages = config;
+  if (compte && !compte.moi) compte.moi = amis.vide();
   nomType = id => types.find(t => t.id === id)?.nom || id;
   apres = rappel;
   addEventListener('online', synchroniser);
@@ -43,11 +46,8 @@ async function lireDepot(c) {
   return { branche, tete, arbre, fichiers, membres, autorises };
 }
 
-const publication = () => JSON.stringify({
-  visible: !!compte.visible,
-  seances: compte.visible ? db.terminees().slice(0, reglages.tailleFil)
-    .map(s => ({ nom: nomType(s.type), date: s.date, avec: s.partenaires })) : []
-});
+// Ce que tes amis peuvent voir : le type, la date et les partenaires de chaque séance. Rien d'autre.
+const publication = () => JSON.stringify({ seances: db.terminees().map(s => ({ date: s.date, type: s.type, avec: s.partenaires })) });
 
 async function envoyer() {
   for (let essai = 1; ; essai++) {
@@ -63,6 +63,8 @@ async function envoyer() {
     }
     const pub = publication();
     if (pub !== compte.publie || !d.fichiers.has(`${moi}public.json`)) entree(`${moi}public.json`, { content: pub });
+    const lesAmis = JSON.stringify(compte.moi);
+    if (lesAmis !== compte.amisPublie || !d.fichiers.has(`${moi}amis.json`)) entree(`${moi}amis.json`, { content: lesAmis });
     if (entrees.length) {
       try {
         const arbre = await poster(compte, '/git/trees', { base_tree: d.arbre, tree: entrees });
@@ -74,6 +76,7 @@ async function envoyer() {
       }
     }
     compte.publie = pub;
+    compte.amisPublie = lesAmis;
     dernierDepot = entrees.length ? null : d; // rien envoyé : inutile de relire le dépôt
     Object.entries(lot).forEach(([id, h]) => db.envoye(id, h));
     return Object.keys(lot);
@@ -105,17 +108,37 @@ async function recevoir(envoyees) {
   let annuaire = [];
   if (!reglages.membres && d.autorises) { try { const l = await blob(compte, d.autorises); if (Array.isArray(l)) annuaire = l.map(String); } catch {} }
   compte.membres = reglages.membres ? [...reglages.membres] : [...new Set([...d.membres, ...annuaire])];
-  let fil = [];
-  if (compte.visible) {
-    const parts = await Promise.all(compte.membres.map(async pseudo => {
-      const sha = d.fichiers.get(`${pseudo}/public.json`);
-      if (!sha) return [];
-      try { const p = await blob(compte, sha); return p.visible ? p.seances.map(s => ({ ...s, pseudo })) : []; } catch { return []; }
-    }));
-    fil = parts.flat();
-  }
-  compte.fil = fil.sort((a, b) => b.date.localeCompare(a.date)).slice(0, reglages.tailleFil);
+
+  // Amis : on lit le fichier d'amitiés de chaque membre, puis les séances des seuls amis (blobs gardés en cache).
+  const cache = compte.cache ||= {};
+  const lu = async (pseudo, fichier) => {
+    const path = `${pseudo}/${fichier}`, sha = d.fichiers.get(path);
+    if (!sha) return null;
+    if (cache[path]?.sha === sha) return cache[path].data;
+    try { const data = await blob(compte, sha); cache[path] = { sha, data }; return data; } catch { return cache[path]?.data ?? null; }
+  };
+  const autres = compte.membres.filter(m => m !== compte.pseudo);
+  compte.autres = Object.fromEntries(await Promise.all(autres.map(async m => [m, amis.normal(await lu(m, 'amis.json'))])));
+  if (recalculer()) relancer = true;                 // une demande refusée a été nettoyée : on renvoie mon fichier
+  compte.publics = Object.fromEntries(await Promise.all(compte.amis.map(async m =>
+    [m, ((await lu(m, 'public.json'))?.seances || []).filter(s => s.type && s.date)])));
+  for (const p of Object.keys(cache)) if (!compte.amis.includes(p.split('/')[0]) && p.endsWith('public.json')) delete cache[p];
 }
+
+function recalculer() {
+  const r = amis.relations(compte.pseudo, compte.moi, compte.autres || {});
+  Object.assign(compte, { amis: r.amis, recues: r.recues, envoyees: r.envoyees });
+  return r.nettoye;
+}
+const agir = fonction => { fonction(); recalculer(); garder(); synchroniser(); };
+const apresDe = (x, cle) => compte.autres?.[x]?.[cle]?.[compte.pseudo];
+export const ajouterAmi = x => agir(() => { compte.moi.ajoutes[x] = amis.heure(compte.autres?.[x]?.refuses?.[compte.pseudo]); });
+export const annulerAmi = x => agir(() => { delete compte.moi.ajoutes[x]; });
+export const refuserAmi = x => agir(() => { delete compte.moi.ajoutes[x]; compte.moi.refuses[x] = amis.heure(apresDe(x, 'ajoutes')); });
+export const visiteur = p => ({
+  terminees: () => (compte?.publics?.[p] || []).map(s => ({ date: s.date, type: s.type, partenaires: s.avec || [], lieu: '', exercices: [], terminee: true }))
+    .sort((a, b) => b.date.localeCompare(a.date))
+});
 
 const message = e => !navigator.onLine || e instanceof TypeError ? 'Hors ligne : envoi dès le retour du réseau.'
   : e.status === 401 ? 'Clé refusée ou expirée.'
@@ -140,7 +163,7 @@ export function synchroniser() {
 }
 
 export async function connecter({ pseudo, jeton, proprietaire }) {
-  const c = { jeton: jeton.trim(), proprietaire: proprietaire.trim(), depot: reglages.depotLogs, visible: false };
+  const c = { jeton: jeton.trim(), proprietaire: proprietaire.trim(), depot: reglages.depotLogs, moi: amis.vide(), cache: {} };
   let nom = pseudo.replace(/[^\p{L}\p{N}-]/gu, '');
   if (!nom) throw new Error('Choisis un pseudo (lettres et chiffres).');
   let d;
@@ -166,8 +189,8 @@ export async function connecter({ pseudo, jeton, proprietaire }) {
   }
   c.pseudo = nom;
   c.membres = reglages.membres || d.membres;
-  const pub = d.fichiers.get(`${nom}/public.json`);
-  if (pub) c.visible = (await blob(c, pub)).visible;
+  const sonAmis = d.fichiers.get(`${nom}/amis.json`);          // nouveau téléphone : on retrouve ses amis
+  if (sonAmis) { try { c.moi = amis.normal(await blob(c, sonAmis)); } catch {} }
   db.terminees().filter(s => !d.fichiers.has(`${nom}/seances/${s.id}.json`)).forEach(s => db.marquer(s.id));
   compte = c;
   db.ecrire('proprietaireDonnees', nom);
@@ -177,4 +200,3 @@ export async function connecter({ pseudo, jeton, proprietaire }) {
 }
 
 export function deconnecter() { compte = null; etat = ''; garder(); db.ecrire('shas', {}); }
-export function basculerFantome() { compte.visible = !compte.visible; compte.fil = []; garder(); return synchroniser(); }

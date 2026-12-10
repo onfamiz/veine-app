@@ -39,7 +39,7 @@ function courbe(points) {
     <text x="34" y="124" class="axe">${jour(points[0].date)}</text><text x="324" y="124" text-anchor="end" class="axe">${jour(points.at(-1).date)}</text></svg>`;
 }
 
-export function ecranRecap(vue, { db, type, exo }) {
+export function ecranRecap(vue, { db, type, exo, visiteur }) {
   const toutes = db.terminees();
   const principales = toutes.filter(s => !type(s.type).annexe);
   const lundi = lundiDe(new Date());
@@ -70,32 +70,32 @@ export function ecranRecap(vue, { db, type, exo }) {
   const liste = Object.entries(records).sort((a, b) => b[1].poids - a[1].poids);
 
   const carte = (titre, valeur, sous = '') => `<div class="carte"><span class="doux">${titre}</span><div class="stat">${esc(valeur)}</div><span class="doux">${sous}</span></div>`;
-  vue.innerHTML = `<h1>Récap</h1>
+  vue.innerHTML = `${visiteur ? `<a class="retour" href="#commu/amis">← Amis</a><h1>Récap de ${esc(visiteur)}</h1>` : '<h1>Récap</h1>'}
     <div class="hero">Cette semaine<strong>${semaine}</strong>séance${semaine > 1 ? 's' : ''}</div>
     <div class="grille">
       ${carte('Séances', principales.length)}
       ${carte('Jours actifs', new Set(toutes.map(s => s.date)).size)}
       ${carte('Partenaires', partenaires.filter(([n]) => n !== 'Solo').length)}
-      ${carte('Lieux', lieux.length)}
+      ${visiteur ? '' : carte('Lieux', lieux.length)}
     </div>
     <h2>Dernière fois</h2>
     <div class="carte">${retard.map(([t, d, n]) => `<div class="ligne"><span>${esc(type(t).nom)}</span>
       <span class="${n > 21 ? 'tard' : n > 10 ? 'moyen' : ''}"><b>${n <= 0 ? "aujourd'hui" : n === 1 ? 'hier' : `il y a ${n} j`}</b> <span class="doux">${jour(d)}</span></span></div>`).join('') || '<span class="doux">–</span>'}</div>
     <h2>Séances par semaine</h2><div class="carte">${semaines(principales)}</div>
-    <h2>Progression</h2>
+    ${visiteur ? '' : `    <h2>Progression</h2>
     <div class="carte">
       <div class="puces defile">${frequents.map(id => `<button class="puce ${id === choix ? 'on' : ''}" data-act="courbe" data-id="${id}">${esc(exo(id).nom)}</button>`).join('')}</div>
       ${courbe(pts)}
       ${pts.length > 1 ? `<p class="doux">${nb(pts[0].poids)} kg → ${nb(pts.at(-1).poids)} kg · ${gain >= 0 ? '+' : ''}${nb(Math.round(gain * 10) / 10)} kg depuis le ${jour(pts[0].date)}</p>` : ''}
-    </div>
+    </div>`}
     <h2>Répartition</h2><div class="carte">${lignes(repartition, repartition[0]?.[1] || 1)}</div>
     <h2>Avec qui</h2><div class="carte">${lignes(partenaires.slice(0, 8), partenaires[0]?.[1] || 1)}</div>
-    <h2>Lieux</h2><div class="carte">${lignes(lieux.slice(0, 6), lieux[0]?.[1] || 1)}</div>
+    ${visiteur ? '' : `    <h2>Lieux</h2><div class="carte">${lignes(lieux.slice(0, 6), lieux[0]?.[1] || 1)}</div>
     <h2>Records</h2>
     <div class="carte">${(toutRecords ? liste : liste.slice(0, 8)).map(([id, r]) =>
       `<div class="ligne"><span>${esc(exo(id).nom)}<br><span class="doux">${jour(r.date)}</span></span><b>${nb(r.poids)} kg</b></div>`).join('') || '<span class="doux">Pas encore de record.</span>'}</div>
     ${liste.length > 8 ? `<button class="discret" data-act="records">${toutRecords ? 'Réduire' : 'Tout voir'}</button>` : ''}
     <h2>Sauvegarde</h2>
     <label class="gros">Importer des séances<input type="file" accept=".json,application/json" data-import hidden></label>
-    <button class="discret" data-act="exporter">Exporter mes séances</button>`;
+    <button class="discret" data-act="exporter">Exporter mes séances</button>`}`;
 }
