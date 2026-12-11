@@ -13,7 +13,8 @@
     "MMA",
     "BAT",
     "ACU",
-    "CAD"
+    "CAD",
+    "MAX"
   ],
   "renommages": {
     "APO": {
@@ -34,6 +35,7 @@
     "NCO": "Lacsi",
     "LPO": "LPO",
     "BAT": "BAT",
-    "CAD": "CAD"
+    "CAD": "Anynet",
+    "MAX": "Elmaxo"
   }
 }
