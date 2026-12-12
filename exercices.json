@@ -133,6 +133,7 @@
     {"id": "sac-de-frappe", "nom": "Sac de frappe", "types": ["boxe"], "champs": ["duree", "rounds"]},
     {"id": "seated-triceps-press", "nom": "Seated triceps press", "types": ["bras"], "champs": ["reps", "poids"]},
     {"id": "shadow-boxing", "nom": "Shadow boxing", "types": ["boxe"], "champs": ["duree", "rounds"]},
+    {"id": "shrugs-halteres", "nom": "Shrugs haltères", "types": ["epaules"], "champs": ["reps", "poids"]},
     {"id": "souleve-de-terre", "nom": "Soulevé de terre", "types": ["jambes"], "champs": ["reps", "poids"]},
     {"id": "squat-barre", "nom": "Squat barre", "types": ["jambes"], "champs": ["reps", "poids"]},
     {"id": "squat-guide", "nom": "Squat guidé", "types": ["jambes"], "champs": ["reps", "poids"]},

@@ -159,6 +159,7 @@ const actions = {
   amiAnnuler: d => sync.annulerAmi(d.p),
   amiSupprimer: d => { if (confirm(`Retirer ${affiche(d.p)} de tes amis ?`)) sync.refuserAmi(d.p); },
   synchro: () => { sync.synchroniser(); },
+  diag: () => { sync.diagnostiquer(); },
   deconnexion: () => sync.deconnecter(),
   // Vide le cache du téléphone et recharge : récupère la dernière version publiée.
   maj: async () => {

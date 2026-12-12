@@ -5,9 +5,11 @@ import { esc, jour, affiche } from './outils.js';
 
 const PERSONNES = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.500" r="3"/><path d="M3 20c0-3.300 2.700-6 6-6s6 2.700 6 6"/><circle cx="17" cy="9.500" r="2.300"/><path d="M17 14.200c2.400.3 4 2.200 4 4.800"/></svg>';
 
-const pied = (c, version) => `<p class="doux compte">Connecté : ${esc(affiche(c.pseudo))}. ${esc(sync.etat)}</p>
+const pied = (c, version) => `<p class="doux compte">Connecté : ${esc(affiche(c.pseudo))}. ${esc(sync.occupe() ? 'Synchronisation…' : sync.etat || (c.derniere ? 'Dernière synchro : ' + new Date(c.derniere).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Pas encore synchronisé.'))}</p>
     <button class="discret" data-act="synchro">Synchroniser</button>
     <button class="discret" data-act="deconnexion">Se déconnecter</button>
+    <button class="discret" data-act="diag">Diagnostic</button>
+    <pre id="diag" class="doux" ${sync.diag ? '' : 'hidden'} style="white-space:pre-wrap;font-size:11px;line-height:1.5;text-align:left">${esc(sync.diag)}</pre>
     <p class="doux version">Veine v${esc(version)} · <button class="discret" data-act="maj">Forcer la mise à jour</button></p>`;
 
 export function ecranCommu(vue, proprietaire, version, { type, sous, taille = 4 } = {}) {
