@@ -131,7 +131,7 @@ function afficher() {
   else if (page === 'histo') ecranHisto();
   else if (page === 'recap') recap.ecranRecap(vue, { db, type, exo, trophees, membres: reglages.membres });
   else if (page === 'commu') {
-    if (id !== 'ami') ecranCommu(vue, proprietaire, reglages.version, { type, sous: id, taille: reglages.tailleFil || 4 });
+    if (id !== 'ami') ecranCommu(vue, proprietaire, reglages.version, { type, sous: id, taille: reglages.tailleFil || 8, diagnostic: !!reglages.diagnostic });
     else if (sync.infos()?.amis?.includes(decodeURIComponent(cible || ''))) {          // récap d'un ami : seulement si l'amitié est acceptée
       const ami = decodeURIComponent(cible);
       recap.ecranRecap(vue, { db: sync.visiteur(ami), type, exo, visiteur: ami, trophees, membres: reglages.membres });

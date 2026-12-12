@@ -5,14 +5,14 @@ import { esc, jour, affiche } from './outils.js';
 
 const PERSONNES = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.500" r="3"/><path d="M3 20c0-3.300 2.700-6 6-6s6 2.700 6 6"/><circle cx="17" cy="9.500" r="2.300"/><path d="M17 14.200c2.400.3 4 2.200 4 4.800"/></svg>';
 
-const pied = (c, version) => `<p class="doux compte">Connecté : ${esc(affiche(c.pseudo))}. ${esc(sync.occupe() ? 'Synchronisation…' : sync.etat || (c.derniere ? 'Dernière synchro : ' + new Date(c.derniere).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Pas encore synchronisé.'))}</p>
+const pied = (c, version, diagnostic) => `<p class="doux compte">Connecté : ${esc(affiche(c.pseudo))}. ${esc(sync.occupe() ? 'Synchronisation…' : sync.etat || (c.derniere ? 'Dernière synchro : ' + new Date(c.derniere).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Pas encore synchronisé.'))}</p>
     <button class="discret" data-act="synchro">Synchroniser</button>
     <button class="discret" data-act="deconnexion">Se déconnecter</button>
-    <button class="discret" data-act="diag">Diagnostic</button>
-    <pre id="diag" class="doux" ${sync.diag ? '' : 'hidden'} style="white-space:pre-wrap;font-size:11px;line-height:1.5;text-align:left">${esc(sync.diag)}</pre>
+    ${diagnostic ? `<button class="discret" data-act="diag">Diagnostic</button>
+    <pre id="diag" class="doux" ${sync.diag ? '' : 'hidden'} style="white-space:pre-wrap;font-size:11px;line-height:1.5;text-align:left">${esc(sync.diag)}</pre>` : ''}
     <p class="doux version">Veine v${esc(version)} · <button class="discret" data-act="maj">Forcer la mise à jour</button></p>`;
 
-export function ecranCommu(vue, proprietaire, version, { type, sous, taille = 4 } = {}) {
+export function ecranCommu(vue, proprietaire, version, { type, sous, taille = 8, diagnostic = false } = {}) {
   const c = sync.infos();
   if (!c) {
     vue.innerHTML = `<h1>Profil</h1><p class="doux">Connecte-toi pour sauvegarder tes séances et voir celles de tes amis.</p>
@@ -26,8 +26,10 @@ export function ecranCommu(vue, proprietaire, version, { type, sous, taille = 4 
     return;
   }
   const membres = new Set(c.membres || []);
-  const nom = n => membres.has(n) ? `<span class="membre">${esc(affiche(n))}</span>` : esc(affiche(n)); // un membre de l'appli s'affiche en violet
   const amis = c.amis || [], recues = c.recues || [], envoyees = c.envoyees || [];
+  // Un membre de l'appli s'affiche en violet ; s'il est ton ami, il est aussi cliquable (son récap).
+  const nom = n => amis.includes(n) ? `<a class="membre" href="#commu/ami/${encodeURIComponent(n)}">${esc(affiche(n))}</a>`
+    : membres.has(n) ? `<span class="membre">${esc(affiche(n))}</span>` : esc(affiche(n));
 
   if (sous === 'amis') {
     const libres = [...membres].filter(m => m !== c.pseudo && ![...amis, ...recues, ...envoyees].includes(m)).sort();
@@ -55,5 +57,5 @@ export function ecranCommu(vue, proprietaire, version, { type, sous, taille = 4 
     ${fil.map(s => `<div class="carte"><b>${s.pseudo === c.pseudo ? esc(affiche(s.pseudo)) : `<a class="nomami" href="#commu/ami/${encodeURIComponent(s.pseudo)}">${esc(affiche(s.pseudo))}</a>`}</b> · ${esc(type(s.type).nom)}<br>
       <span class="doux">${jour(s.date, { weekday: 'long', day: 'numeric', month: 'long' })} · ${(s.avec || []).length ? 'avec ' + s.avec.map(nom).join(', ') : 'Solo'}</span></div>`).join('')
       || `<p class="doux">${sync.occupe() || !sync.etat ? 'Chargement…' : 'Aucune séance pour le moment.'}</p>`}
-    ${pied(c, version)}`;
+    ${pied(c, version, diagnostic)}`;
 }

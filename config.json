@@ -1,8 +1,8 @@
 {
   "proprietaire": "",
   "depotLogs": "veine-logs",
-  "tailleFil": 4,
-  "version": "1.4.2",
+  "tailleFil": 8,
+  "version": "1.5.0",
   "typesRetires": [
     "reeduc"
   ],
@@ -37,5 +37,6 @@
     "BAT": "BAT",
     "CAD": "Anynet",
     "MAX": "Elmaxo"
-  }
+  },
+  "diagnostic": false
 }

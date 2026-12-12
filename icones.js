@@ -1,6 +1,7 @@
 // Icônes en trait fin (viewBox 48×48), partagées par les tuiles et les trophées.
 export const ICONES = {
   haltere: 'M6 20v8M12 15v18M36 15v18M42 20v8M12 24h24',
+  venus: 'M24 6a10 10 0 1 0 0 20a10 10 0 0 0 0-20zM24 26v16M17 35h14',
   dos: 'M10 8c4 4 8 4 14 4s10 0 14-4c0 14-6 20-8 32H18C16 28 10 22 10 8zM24 12v28',
   epaules: 'M18 12a6 6 0 1 0 12 0a6 6 0 1 0-12 0M8 40c0-12 7-18 16-18s16 6 16 18M15 40v-8M33 40v-8',
   bras: 'M10 40c8 4 22 2 28-8 2-6-4-12-10-8l-8 2-2-14 6-4-8-2-6 6c-2 10-2 20 0 28z',
