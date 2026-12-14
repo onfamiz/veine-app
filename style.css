@@ -81,6 +81,12 @@ nav svg { display:block; }
 .version { text-align:center; margin-top:8px; }
 .membre { color:var(--violet); font-weight:600; }
 a.membre { text-decoration:none; }
+.sortie { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+.sortie svg { flex:none; margin-top:2px; color:var(--doux); }
+.carte.grise { background:var(--gris); }
+.carte.violette { background:var(--violet); color:#fff; }
+.violette .doux, .violette svg { color:rgba(255,255,255,.82); }
+.violette .nomami, .violette .membre { color:#fff; }
 [hidden] { display:none !important; }
 .puce[data-f] { padding-left:12px; padding-right:12px; }
 a.fantome { text-decoration:none; color:var(--encre); }

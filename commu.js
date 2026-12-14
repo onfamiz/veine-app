@@ -2,8 +2,21 @@
 import * as sync from './sync.js';
 import * as db from './store.js';
 import { esc, jour, affiche } from './outils.js';
+import { svgIcone } from './icones.js';
 
 const PERSONNES = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.500" r="3"/><path d="M3 20c0-3.300 2.700-6 6-6s6 2.700 6 6"/><circle cx="17" cy="9.500" r="2.300"/><path d="M17 14.200c2.400.3 4 2.200 4 4.800"/></svg>';
+
+// Une même sortie, publiée par plusieurs amis (même jour, même type, ils se citent), n'est affichée qu'une fois.
+export function sorties(entrees) {
+  const parent = entrees.map((_, i) => i);
+  const racine = i => parent[i] === i ? i : (parent[i] = racine(parent[i]));
+  entrees.forEach((a, i) => entrees.forEach((b, j) => {
+    if (j > i && a.date === b.date && a.type === b.type && a.pseudo !== b.pseudo && ((b.avec || []).includes(a.pseudo) || (a.avec || []).includes(b.pseudo))) parent[racine(j)] = racine(i);
+  }));
+  const groupes = new Map();
+  entrees.forEach((e, i) => groupes.set(racine(i), [...(groupes.get(racine(i)) || []), e]));
+  return [...groupes.values()];
+}
 
 const pied = (c, version, diagnostic) => `<p class="doux compte">Connecté : ${esc(affiche(c.pseudo))}. ${esc(sync.occupe() ? 'Synchronisation…' : sync.etat || (c.derniere ? 'Dernière synchro : ' + new Date(c.derniere).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Pas encore synchronisé.'))}</p>
     <button class="discret" data-act="synchro">Synchroniser</button>
@@ -47,15 +60,23 @@ export function ecranCommu(vue, proprietaire, version, { type, sous, taille = 8,
   }
 
   // Le fil : mes séances et celles de mes amis, les plus récentes d'abord, sans défilement.
-  const fil = [
+  // Gris : une séance solo, ou avec quelqu'un qui n'est ni toi ni l'un de tes amis. Violet : au moins deux d'entre vous, en un seul bloc.
+  const mien = new Set([c.pseudo, ...amis]);
+  const blocs = sorties([
     ...db.terminees().map(s => ({ pseudo: c.pseudo, date: s.date, type: s.type, avec: s.partenaires })),
     ...Object.entries(c.publics || {}).flatMap(([p, l]) => l.map(s => ({ ...s, pseudo: p })))
-  ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, taille);
+  ]).map(g => {
+    const cites = [...new Set(g.flatMap(e => e.avec || []))];
+    const groupe = [...new Set([...g.map(e => e.pseudo), ...cites.filter(p => mien.has(p))])]
+      .sort((a, b) => (b === c.pseudo) - (a === c.pseudo) || affiche(a).localeCompare(affiche(b)));
+    return { date: g[0].date, type: g[0].type, groupe, autres: cites.filter(p => !groupe.includes(p)), collectif: groupe.length >= 2 };
+  }).sort((a, b) => b.date.localeCompare(a.date) || Number(b.collectif) - Number(a.collectif)).slice(0, taille);
+  const lien = p => p === c.pseudo ? esc(affiche(p)) : `<a class="nomami" href="#commu/ami/${encodeURIComponent(p)}">${esc(affiche(p))}</a>`;
   vue.innerHTML = `<h1>Profil</h1>
     <a class="fantome on" href="#commu/amis">${PERSONNES}<span>Amis</span>
       <small>${recues.length ? `${recues.length} demande${recues.length > 1 ? 's' : ''} reçue${recues.length > 1 ? 's' : ''}` : `${amis.length} ami${amis.length > 1 ? 's' : ''}`}</small></a>
-    ${fil.map(s => `<div class="carte"><b>${s.pseudo === c.pseudo ? esc(affiche(s.pseudo)) : `<a class="nomami" href="#commu/ami/${encodeURIComponent(s.pseudo)}">${esc(affiche(s.pseudo))}</a>`}</b> · ${esc(type(s.type).nom)}<br>
-      <span class="doux">${jour(s.date, { weekday: 'long', day: 'numeric', month: 'long' })} · ${(s.avec || []).length ? 'avec ' + s.avec.map(nom).join(', ') : 'Solo'}</span></div>`).join('')
+    ${blocs.map(b => `<div class="carte sortie ${b.collectif ? 'violette' : 'grise'}"><div><b>${b.groupe.map(lien).join(' + ')}</b> · ${esc(type(b.type).nom)}<br>
+      <span class="doux">${[jour(b.date, { weekday: 'long', day: 'numeric', month: 'long' }), b.autres.length ? 'avec ' + b.autres.map(nom).join(', ') : (b.groupe.length > 1 ? '' : 'Solo')].filter(Boolean).join(' · ')}</span></div>${svgIcone(type(b.type).icone, 22)}</div>`).join('')
       || `<p class="doux">${sync.occupe() || !sync.etat ? 'Chargement…' : 'Aucune séance pour le moment.'}</p>`}
     ${pied(c, version, diagnostic)}`;
 }
