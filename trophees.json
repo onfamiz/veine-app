@@ -282,6 +282,18 @@
     "genre": "jour",
     "jour": "03-08"
    }
+  },
+  {
+   "id": "grimpeur",
+   "nom": "Grimpeur",
+   "description": "Une séance d'escalade",
+   "niveau": "commun",
+   "icone": "escalade",
+   "regle": {
+    "genre": "seances",
+    "type": "escalade",
+    "min": 1
+   }
   }
  ]
 }

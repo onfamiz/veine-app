@@ -10,7 +10,7 @@ let attente = lire('attente', {}); // séances à envoyer : { id: horodatage }
 export const sauver = () => ecrire('seances', seances);
 export const toutes = () => seances;
 export const trouver = id => seances.find(s => s.id === id);
-export const terminees = () => seances.filter(s => s.terminee).sort((a, b) => b.date.localeCompare(a.date));
+export const terminees = () => seances.filter(s => s.terminee).sort((a, b) => b.date.localeCompare(a.date) || (b.publieLe || 0) - (a.publieLe || 0));
 
 export function marquer(id) { attente[id] = Date.now(); ecrire('attente', attente); }
 export const enAttente = () => ({ ...attente });

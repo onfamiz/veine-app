@@ -9,7 +9,8 @@
     {"id": "cardio", "nom": "Cardio", "icone": "cardio"},
     {"id": "course", "nom": "Course", "icone": "course"},
     {"id": "circuit", "nom": "Cirkit", "icone": "circuit"},
-    {"id": "piscine", "nom": "Piscine", "icone": "piscine"}
+    {"id": "piscine", "nom": "Piscine", "icone": "piscine"},
+    {"id": "escalade", "nom": "Escalade", "icone": "escalade"}
   ],
   "champs": {"reps": {"nom": "Reps", "pas": 1, "defaut": 8}, "poids": {"nom": "Kg", "pas": 2.5, "defaut": 0}, "duree": {"nom": "Min", "pas": 1, "defaut": 10}, "pente": {"nom": "Pente %", "pas": 1, "defaut": 10}, "vitesse": {"nom": "Km/h", "pas": 0.5, "defaut": 5}, "distance": {"nom": "Km", "pas": 0.5, "defaut": 5}, "rounds": {"nom": "Rounds", "pas": 1, "defaut": 10}, "distance_m": {"nom": "Distance (m)", "court": "m", "pas": 25, "defaut": 100}, "temps": {"nom": "Temps (min)", "court": "min", "pas": 1, "defaut": 5}},
   "chrono": [

@@ -1,17 +1,20 @@
 // Onglet Profil : le fil de tes amis (et le tien), l'accès aux amis, le compte discret en bas.
 import * as sync from './sync.js';
 import * as db from './store.js';
-import { esc, jour, affiche } from './outils.js';
+import { esc, jour, affiche, enumerer } from './outils.js';
 import { svgIcone } from './icones.js';
 
 const PERSONNES = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.500" r="3"/><path d="M3 20c0-3.300 2.700-6 6-6s6 2.700 6 6"/><circle cx="17" cy="9.500" r="2.300"/><path d="M17 14.200c2.400.3 4 2.200 4 4.800"/></svg>';
 
-// Une même sortie, publiée par plusieurs amis (même jour, même type, ils se citent), n'est affichée qu'une fois.
+// Une même sortie, publiée par plusieurs amis, n'est affichée qu'une fois : même jour, et ils se citent.
+// Même type : il suffit que l'un cite l'autre. Types différents (pecs pour l'un, cardio pour l'autre) : il faut qu'ils se citent mutuellement.
 export function sorties(entrees) {
   const parent = entrees.map((_, i) => i);
   const racine = i => parent[i] === i ? i : (parent[i] = racine(parent[i]));
+  const cite = (a, b) => (a.avec || []).includes(b.pseudo);
   entrees.forEach((a, i) => entrees.forEach((b, j) => {
-    if (j > i && a.date === b.date && a.type === b.type && a.pseudo !== b.pseudo && ((b.avec || []).includes(a.pseudo) || (a.avec || []).includes(b.pseudo))) parent[racine(j)] = racine(i);
+    if (j <= i || a.date !== b.date || a.pseudo === b.pseudo) return;
+    if (a.type === b.type ? cite(a, b) || cite(b, a) : cite(a, b) && cite(b, a)) parent[racine(j)] = racine(i);
   }));
   const groupes = new Map();
   entrees.forEach((e, i) => groupes.set(racine(i), [...(groupes.get(racine(i)) || []), e]));
@@ -63,20 +66,20 @@ export function ecranCommu(vue, proprietaire, version, { type, sous, taille = 8,
   // Gris : une séance solo, ou avec quelqu'un qui n'est ni toi ni l'un de tes amis. Violet : au moins deux d'entre vous, en un seul bloc.
   const mien = new Set([c.pseudo, ...amis]);
   const blocs = sorties([
-    ...db.terminees().map(s => ({ pseudo: c.pseudo, date: s.date, type: s.type, avec: s.partenaires })),
+    ...db.terminees().map(s => ({ pseudo: c.pseudo, date: s.date, type: s.type, avec: s.partenaires, ts: s.publieLe })),
     ...Object.entries(c.publics || {}).flatMap(([p, l]) => l.map(s => ({ ...s, pseudo: p })))
   ]).map(g => {
     const cites = [...new Set(g.flatMap(e => e.avec || []))];
     const groupe = [...new Set([...g.map(e => e.pseudo), ...cites.filter(p => mien.has(p))])]
       .sort((a, b) => (b === c.pseudo) - (a === c.pseudo) || affiche(a).localeCompare(affiche(b)));
-    return { date: g[0].date, type: g[0].type, groupe, autres: cites.filter(p => !groupe.includes(p)), collectif: groupe.length >= 2 };
-  }).sort((a, b) => b.date.localeCompare(a.date) || Number(b.collectif) - Number(a.collectif)).slice(0, taille);
+    return { date: g[0].date, ts: Math.max(...g.map(e => e.ts || 0)), types: [...new Set(g.map(e => e.type))], groupe, autres: cites.filter(p => !groupe.includes(p)), collectif: groupe.length >= 2 };
+  }).sort((a, b) => b.date.localeCompare(a.date) || b.ts - a.ts || Number(b.collectif) - Number(a.collectif)).slice(0, taille);
   const lien = p => p === c.pseudo ? esc(affiche(p)) : `<a class="nomami" href="#commu/ami/${encodeURIComponent(p)}">${esc(affiche(p))}</a>`;
   vue.innerHTML = `<h1>Profil</h1>
     <a class="fantome on" href="#commu/amis">${PERSONNES}<span>Amis</span>
       <small>${recues.length ? `${recues.length} demande${recues.length > 1 ? 's' : ''} reçue${recues.length > 1 ? 's' : ''}` : `${amis.length} ami${amis.length > 1 ? 's' : ''}`}</small></a>
-    ${blocs.map(b => `<div class="carte sortie ${b.collectif ? 'violette' : 'grise'}"><div><b>${b.groupe.map(lien).join(' + ')}</b> · ${esc(type(b.type).nom)}<br>
-      <span class="doux">${[jour(b.date, { weekday: 'long', day: 'numeric', month: 'long' }), b.autres.length ? 'avec ' + b.autres.map(nom).join(', ') : (b.groupe.length > 1 ? '' : 'Solo')].filter(Boolean).join(' · ')}</span></div>${svgIcone(type(b.type).icone, 22)}</div>`).join('')
+    ${blocs.map(b => `<div class="carte sortie ${b.collectif ? 'violette' : 'grise'}"><div><b>${enumerer(b.groupe.map(lien))}</b> · ${esc(enumerer(b.types.map(t => type(t).nom)))}<br>
+      <span class="doux">${[jour(b.date, { weekday: 'long', day: 'numeric', month: 'long' }), b.autres.length ? 'avec ' + enumerer(b.autres.map(nom)) : (b.groupe.length > 1 ? '' : 'Solo')].filter(Boolean).join(' · ')}</span></div><span class="logos">${b.types.map(t => svgIcone(type(t).icone, 22)).join('')}</span></div>`).join('')
       || `<p class="doux">${sync.occupe() || !sync.etat ? 'Chargement…' : 'Aucune séance pour le moment.'}</p>`}
     ${pied(c, version, diagnostic)}`;
 }

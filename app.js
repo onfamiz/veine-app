@@ -189,6 +189,7 @@ const actions = {
     if (vides && !confirm(`${vides} exercice(s) non validé(s) seront retirés. Terminer ?`)) return;
     s.exercices = s.exercices.filter(e => e.fait);
     s.terminee = true;
+    s.publieLe = Date.now(); // horodatage caché : classe les séances d'un même jour, jamais affiché
     db.sauver();
     db.marquer(s.id);
     location.hash = 'histo';

@@ -53,7 +53,7 @@ async function lireDepot(c) {
 }
 
 // Ce que tes amis peuvent voir : le type, la date et les partenaires de chaque séance. Rien d'autre.
-const publication = () => JSON.stringify({ seances: db.terminees().map(s => ({ date: s.date, type: s.type, avec: s.partenaires })) });
+const publication = () => JSON.stringify({ seances: db.terminees().map(s => ({ date: s.date, type: s.type, avec: s.partenaires, ts: s.publieLe })) });
 
 async function envoyer() {
   for (let essai = 1; ; essai++) {
@@ -148,7 +148,7 @@ export const ajouterAmi = x => agir(() => { compte.moi.ajoutes[x] = amis.heure(c
 export const annulerAmi = x => agir(() => { delete compte.moi.ajoutes[x]; });
 export const refuserAmi = x => agir(() => { delete compte.moi.ajoutes[x]; compte.moi.refuses[x] = amis.heure(apresDe(x, 'ajoutes')); });
 export const visiteur = p => ({
-  terminees: () => (compte?.publics?.[p] || []).map(s => ({ date: s.date, type: s.type, partenaires: s.avec || [], lieu: '', exercices: [], terminee: true }))
+  terminees: () => (compte?.publics?.[p] || []).map(s => ({ date: s.date, type: s.type, partenaires: s.avec || [], lieu: '', exercices: [], terminee: true, publieLe: s.ts }))
     .sort((a, b) => b.date.localeCompare(a.date))
 });
 
