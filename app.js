@@ -1,12 +1,15 @@
 import * as db from './store.js';
+import { svgIcone } from './icones.js';
 import * as sync from './sync.js';
 import { afficherChrono } from './chrono.js';
 import { ecranCommu } from './commu.js';
 import * as recap from './recap.js';
-import { esc, enDate, jour, nb } from './outils.js';
+import { esc, enDate, jour, nb, regler, affiche, idDe } from './outils.js';
 
 const config = await fetch('exercices.json', { cache: 'no-store' }).then(r => r.json());
+const trophees = (await fetch('trophees.json', { cache: 'no-store' }).then(r => r.json()).catch(() => ({}))).trophees || [];
 const reglages = await fetch('config.json', { cache: 'no-store' }).then(r => r.json());
+regler(reglages.noms);
 // Sur GitHub Pages, le compte se déduit de l'adresse.
 const proprietaire = reglages.proprietaire || (location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] : '');
 db.migrer(config.fusions || {}, (reglages.renommages || {})[db.lire('proprietaireDonnees', null)] || {}, reglages.typesRetires || []);
@@ -15,35 +18,26 @@ const ouverts = new Set();
 let toutVoir = false;
 let panneau = null; // 'lieu' ou 'potes' quand une liste est dépliée
 
-const ICONES = {
-  haltere: 'M6 20v8M12 15v18M36 15v18M42 20v8M12 24h24',
-  dos: 'M10 8c4 4 8 4 14 4s10 0 14-4c0 14-6 20-8 32H18C16 28 10 22 10 8zM24 12v28',
-  epaules: 'M18 12a6 6 0 1 0 12 0a6 6 0 1 0-12 0M8 40c0-12 7-18 16-18s16 6 16 18M15 40v-8M33 40v-8',
-  bras: 'M10 40c8 4 22 2 28-8 2-6-4-12-10-8l-8 2-2-14 6-4-8-2-6 6c-2 10-2 20 0 28z',
-  jambes: 'M18 6l-2 18 4 18M30 6l2 18-4 18M18 6h12M14 42h6M28 42h6',
-  abdos: 'M14 8h20v26c-4 6-16 6-20 0zM24 8v32M14 18h20M14 28h20',
-  boxe: 'M14 30V16a8 8 0 0 1 8-8h8a8 8 0 0 1 8 8v8a8 8 0 0 1-8 8H14zM14 32h18v8H14zM14 18h-3a5 5 0 0 0 0 10h3',
-  cardio: 'M6 26h8l5-12 9 24 5-12h9',
-  course: 'M27 10a4 4 0 1 0 8 0a4 4 0 1 0-8 0M12 22l10-6 8 6 8 2M22 16l-2 14 10 6-2 8M20 30l-6 8H8',
-  circuit: 'M12 18a14 14 0 0 1 24 0M36 8v10H26M36 30a14 14 0 0 1-24 0M12 40V30h10',
-  reeduc: 'M18 8h12v10h10v12H30v10H18V30H8V18h10z'
-};
-const icone = nom => `<svg aria-hidden="true" width="46" height="46" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONES[nom] || ICONES.haltere}"/></svg>`;
+const icone = nom => svgIcone(nom, 46);
 
 const type = id => config.types.find(t => t.id === id) || { id, nom: id, icone: 'haltere' };
 const exo = id => config.exercices.find(e => e.id === id) || { id, nom: id, champs: ['reps', 'poids'], types: [] };
 const aujourdhui = () => new Date().toLocaleDateString('sv-SE');
 const resume = e => e.series.filter(s => !s.echauffement).map(s =>
   s.poids !== undefined && s.reps !== undefined ? `${s.reps}×${nb(s.poids)}`
-    : exo(e.id).champs.filter(c => s[c] !== undefined).map(c => `${nb(s[c])} ${config.champs[c].nom.toLowerCase()}`).join(', ')
+    : exo(e.id).champs.filter(c => s[c] !== undefined).map(c => `${nb(s[c])} ${config.champs[c].court || config.champs[c].nom.toLowerCase()}`).join(', ')
 ).join(' · ');
 const serieVide = id => Object.fromEntries(exo(id).champs.map(c => [c, config.champs[c].defaut]));
 const uniques = liste => [...new Set(liste.filter(Boolean))];
 
 // Un exercice ajouté reprend les valeurs de la dernière fois.
-function nouvelExo(id, seanceId) {
+// La première série d'un exercice de muscu (avec des répétitions, hors abdos) d'une séance du split est un échauffement.
+function nouvelExo(id, seanceId, typeId) {
   const avant = db.dernierePerf(id, seanceId);
-  return { id, fait: false, note: '', series: avant ? structuredClone(avant.series) : [serieVide(id)] };
+  const series = avant ? structuredClone(avant.series) : [serieVide(id)];
+  const def = exo(id);
+  if (type(typeId)?.split && !def.partout && def.champs.includes('reps') && series[0]) series[0].echauffement = true;
+  return { id, fait: false, note: '', series };
 }
 
 function demarrer(typeId) {
@@ -53,7 +47,7 @@ function demarrer(typeId) {
   const id = `${Date.now()}`;
   db.ajouter({
     id, type: typeId, date: aujourdhui(), lieu: avant?.lieu || '', partenaires: [], terminee: false,
-    exercices: (avant?.exercices || []).map(e => nouvelExo(e.id, id))
+    exercices: (avant?.exercices || []).map(e => nouvelExo(e.id, id, typeId))
   });
   location.hash = `seance/${id}`;
 }
@@ -78,7 +72,7 @@ function blocExo(s, e, n) {
     ${ouvert ? `<div class="corps">
       ${avant ? `<p class="doux">La dernière fois : ${esc(resume(avant))}</p>` : ''}
       ${e.series.map((serie, k) => `<div class="serie">
-        <div class="ligne"><small>${serie.echauffement ? 'Échauffement' : 'Série ' + (e.series.slice(0, k + 1).filter(x => !x.echauffement).length)}</small>
+        <div class="ligne"><button class="etiquette" data-act="echauf" data-n="${n}" data-k="${k}" aria-label="Échauffement ou série">${serie.echauffement ? 'Échauffement' : 'Série ' + (e.series.slice(0, k + 1).filter(x => !x.echauffement).length)}</button>
           <button class="discret" data-act="otserie" data-n="${n}" data-k="${k}">Retirer</button></div>
         ${def.champs.map(c => `<div class="pas"><span>${config.champs[c].nom}</span>
           <button data-act="pas" data-n="${n}" data-k="${k}" data-c="${c}" data-d="-1" aria-label="Moins">−</button>
@@ -100,7 +94,7 @@ function ecranSeance(id) {
   const moi = sync.infos()?.pseudo;
   const membres = (sync.infos()?.membres || []).filter(m => m !== moi);
   const potes = uniques([...s.partenaires, ...membres, ...db.terminees().flatMap(x => x.partenaires)]);
-  const puce = (p, on) => `<button class="puce ${on ? 'on' : ''}" data-act="pote" data-nom="${esc(p)}">${membres.includes(p) ? '@' : ''}${esc(p)}</button>`;
+  const puce = (p, on) => `<button class="puce ${on ? 'on' : ''}" data-act="pote" data-nom="${esc(p)}">${membres.includes(p) ? '@' : ''}${esc(affiche(p))}</button>`;
   const dispo = config.exercices.filter(e => (toutVoir || e.partout || e.types.includes(s.type)) && !s.exercices.some(x => x.id === e.id))
     .sort((x, y) => !!x.partout - !!y.partout);
   vue.innerHTML = `<a class="doux" href="#${s.terminee ? 'histo' : 'new'}">← Retour</a><h1>${type(s.type).nom}</h1>
@@ -129,24 +123,30 @@ function ecranHisto() {
     const m = jour(s.date, { month: 'long', year: 'numeric' });
     const titre = m !== mois ? `<h2>${mois = m}</h2>` : '';
     return `${titre}<a class="carte ligne" href="#seance/${s.id}"><span><b>${type(s.type).nom}</b><br>
-      <span class="doux">${jour(s.date, { weekday: 'short', day: 'numeric' })} · ${esc(s.lieu)} · ${esc(s.partenaires.join(', ') || 'Solo')}</span></span><span class="doux">Modifier</span></a>`;
+      <span class="doux">${jour(s.date, { weekday: 'short', day: 'numeric' })} · ${esc(s.lieu)} · ${esc(s.partenaires.map(affiche).join(', ') || 'Solo')}</span></span><span class="doux">Modifier</span></a>`;
   }).join('') || '<p class="doux">Rien pour l\'instant. Importe ton historique depuis l\'onglet Récap.</p>');
 }
 
 /* ---------- Navigation et actions ---------- */
 function afficher() {
-  const [page, id] = (location.hash.slice(1) || 'new').split('/');
+  const [page, id, cible] = (location.hash.slice(1) || 'new').split('/');
   document.querySelectorAll('nav a:not(.plus)').forEach(a => a.classList.toggle('actif', a.hash === '#' + page));
   if (page === 'seance') ecranSeance(id);
   else if (page === 'histo') ecranHisto();
-  else if (page === 'recap') recap.ecranRecap(vue, { db, type, exo });
-  else if (page === 'commu') ecranCommu(vue, proprietaire, reglages.version);
+  else if (page === 'recap') recap.ecranRecap(vue, { db, type, exo, trophees, membres: reglages.membres });
+  else if (page === 'commu') {
+    if (id !== 'ami') ecranCommu(vue, proprietaire, reglages.version, { type, sous: id, taille: reglages.tailleFil || 8, diagnostic: !!reglages.diagnostic });
+    else if (sync.infos()?.amis?.includes(decodeURIComponent(cible || ''))) {          // récap d'un ami : seulement si l'amitié est acceptée
+      const ami = decodeURIComponent(cible);
+      recap.ecranRecap(vue, { db: sync.visiteur(ami), type, exo, visiteur: ami, trophees, membres: reglages.membres });
+    } else location.hash = 'commu/amis';
+  }
   else if (page === 'chrono') afficherChrono(vue, config.chrono);
   else ecranNouvelle();
 }
 addEventListener('hashchange', () => {
   ouverts.clear(); toutVoir = false; panneau = null;
-  if (Object.keys(db.enAttente()).length || location.hash === '#commu') sync.synchroniser();
+  if (Object.keys(db.enAttente()).length || location.hash.startsWith('#commu')) sync.synchroniser();
   afficher(); scrollTo(0, 0);
 });
 
@@ -158,8 +158,12 @@ const actions = {
   exporter: () => db.exporter(),
   courbe: d => recap.choisir(d.id),
   records: () => recap.basculerRecords(),
-  fantome: () => { sync.basculerFantome(); },
+  amiAjouter: d => sync.ajouterAmi(d.p),
+  amiRefuser: d => sync.refuserAmi(d.p),
+  amiAnnuler: d => sync.annulerAmi(d.p),
+  amiSupprimer: d => { if (confirm(`Retirer ${affiche(d.p)} de tes amis ?`)) sync.refuserAmi(d.p); },
   synchro: () => { sync.synchroniser(); },
+  diag: () => { sync.diagnostiquer(); },
   deconnexion: () => sync.deconnecter(),
   // Vide le cache du téléphone et recharge : récupère la dernière version publiée.
   maj: async () => {
@@ -168,9 +172,10 @@ const actions = {
     location.reload();
   },
   ouvrir: d => ouverts.has(+d.n) ? ouverts.delete(+d.n) : ouverts.add(+d.n),
-  ajoutexo: (d, s) => { s.exercices.push(nouvelExo(d.id, s.id)); ouverts.add(s.exercices.length - 1); },
+  ajoutexo: (d, s) => { s.exercices.push(nouvelExo(d.id, s.id, s.type)); ouverts.add(s.exercices.length - 1); },
   otexo: (d, s) => { s.exercices.splice(+d.n, 1); ouverts.clear(); },
   serie: (d, s) => { const e = s.exercices[d.n]; e.series.push({ ...(e.series.at(-1) || serieVide(e.id)), echauffement: undefined }); },
+  echauf: (d, s) => { const serie = s.exercices[d.n].series[d.k]; serie.echauffement = serie.echauffement ? undefined : true; },
   otserie: (d, s) => s.exercices[d.n].series.splice(+d.k, 1),
   pas: (d, s) => {
     const serie = s.exercices[d.n].series[d.k];
@@ -179,7 +184,7 @@ const actions = {
   },
   valider: (d, s) => { s.exercices[d.n].fait = true; ouverts.delete(+d.n); },
   pote: (d, s) => s.partenaires = s.partenaires.includes(d.nom) ? s.partenaires.filter(p => p !== d.nom) : [...s.partenaires, d.nom],
-  nvpote: (d, s) => { const nom = prompt('Prénom du partenaire')?.trim(); if (nom && !s.partenaires.includes(nom)) s.partenaires.push(nom); },
+  nvpote: (d, s) => { const saisi = prompt('Prénom du partenaire')?.trim(); const nom = saisi && idDe(saisi); if (nom && !s.partenaires.includes(nom)) s.partenaires.push(nom); },
   toutvoir: () => toutVoir = !toutVoir,
   panneau: d => panneau = panneau === d.p ? null : d.p,
   lieu: (d, s) => { s.lieu = d.nom; panneau = null; },
@@ -189,6 +194,7 @@ const actions = {
     if (vides && !confirm(`${vides} exercice(s) non validé(s) seront retirés. Terminer ?`)) return;
     s.exercices = s.exercices.filter(e => e.fait);
     s.terminee = true;
+    s.publieLe = Date.now(); // horodatage caché : classe les séances d'un même jour, jamais affiché
     db.sauver();
     db.marquer(s.id);
     location.hash = 'histo';
@@ -229,8 +235,8 @@ vue.addEventListener('input', e => {
 vue.addEventListener('change', async e => {
   if (!e.target.matches('[data-import]')) return;
   try {
-    const n = await db.importer(e.target.files[0], m => confirm(m));
-    if (n) alert(`${n} séances importées 💜`);
+    const { ajoutees, ignorees } = await db.importer(e.target.files[0]);
+    alert(ajoutees ? `${ajoutees} séance${ajoutees > 1 ? 's' : ''} ajoutée${ajoutees > 1 ? 's' : ''}${ignorees ? `, ${ignorees} déjà présente${ignorees > 1 ? 's' : ''}` : ''}.` : 'Rien à ajouter : tout est déjà dans l\'appli.');
   }
   catch { alert('Fichier illisible : choisis veine-seances.json.'); }
   afficher();
@@ -248,6 +254,15 @@ vue.addEventListener('submit', async e => {
 // Après une synchro, on redessine sauf pendant une saisie.
 sync.initialiser(reglages, config.types, () => { if (!/^#(seance|chrono)/.test(location.hash) && !vue.querySelector('[data-connexion]')) afficher(); });
 navigator.serviceWorker?.register('sw.js');
+// Android garde souvent l'appli en mémoire : au retour, on la recharge si une version plus récente est publiée.
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible') return;
+  try {
+    const v = (await fetch('config.json', { cache: 'no-store' }).then(r => r.json())).version;
+    if (v && v !== reglages.version) { location.reload(); return; }
+  } catch {}
+  sync.synchroniser();                                   // au retour dans l'appli : amis et séances à jour
+});
 
 afficher();
 sync.synchroniser();

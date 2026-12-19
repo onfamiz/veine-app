@@ -1,8 +1,8 @@
 {
   "proprietaire": "",
   "depotLogs": "veine-logs",
-  "tailleFil": 4,
-  "version": "1.0.0",
+  "tailleFil": 8,
+  "version": "1.8.0",
   "typesRetires": [
     "reeduc"
   ],
@@ -13,7 +13,8 @@
     "MMA",
     "BAT",
     "ACU",
-    "CAD"
+    "CAD",
+    "MAX"
   ],
   "renommages": {
     "APO": {
@@ -26,5 +27,16 @@
       "Chloé": "CAD",
       "Chloe": "CAD"
     }
-  }
+  },
+  "noms": {
+    "APO": "Arth",
+    "ACU": "Aurelito",
+    "MMA": "Marmate",
+    "NCO": "Lacsi",
+    "LPO": "LPO",
+    "BAT": "BAT",
+    "CAD": "Anynet",
+    "MAX": "Elmaxo"
+  },
+  "diagnostic": false
 }
