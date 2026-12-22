@@ -4,7 +4,7 @@ import * as sync from './sync.js';
 import { afficherChrono } from './chrono.js';
 import { ecranCommu } from './commu.js';
 import * as recap from './recap.js';
-import { esc, enDate, jour, nb, regler, affiche, idDe } from './outils.js';
+import { esc, enDate, jour, nb, regler, affiche, idDe, sansAccent } from './outils.js';
 
 const config = await fetch('exercices.json', { cache: 'no-store' }).then(r => r.json());
 const trophees = (await fetch('trophees.json', { cache: 'no-store' }).then(r => r.json()).catch(() => ({}))).trophees || [];
@@ -97,12 +97,15 @@ function ecranSeance(id) {
   const puce = (p, on) => `<button class="puce ${on ? 'on' : ''}" data-act="pote" data-nom="${esc(p)}">${membres.includes(p) ? '@' : ''}${esc(affiche(p))}</button>`;
   const dispo = config.exercices.filter(e => (toutVoir || e.partout || e.types.includes(s.type)) && !s.exercices.some(x => x.id === e.id))
     .sort((x, y) => !!x.partout - !!y.partout);
+  const tous = [...dispo, ...config.exercices.filter(e => !dispo.includes(e) && !s.exercices.some(x => x.id === e.id))];
+  const tuile = e => `<button class="tuile exo${dispo.includes(e) ? '' : ' hors'}" data-act="ajoutexo" data-id="${e.id}" data-nom="${esc(sansAccent(e.nom))}">${icone(e.icone || type(e.types[0])?.icone || 'cardio')}<span>${esc(e.nom)}</span></button>`;
   vue.innerHTML = `<a class="doux" href="#${s.terminee ? 'histo' : 'new'}">← Retour</a><h1>${type(s.type).nom}</h1>
     <div class="carte">
       <label class="ligne"><span class="doux">Date</span><input type="date" data-info="date" value="${s.date}"></label>
       <button class="ligne large" data-act="panneau" data-p="lieu"><span class="doux">Lieu</span><span>${esc(s.lieu) || 'Où ça ?'} ▾</span></button>
       ${panneau === 'lieu' ? `<div class="puces">${lieux.map(l => `<button class="puce ${l === s.lieu ? 'on' : ''}" data-act="lieu" data-nom="${esc(l)}">${esc(l)}</button>`).join('')}
         <button class="puce" data-act="nvlieu">Nouveau lieu…</button></div>` : ''}
+      <label class="ligne note"><span class="doux">Note</span><textarea rows="1" data-info="note" placeholder="Une remarque sur la séance" aria-label="Note de la séance">${esc(s.note || '')}</textarea></label>
       <div class="ligne"><span class="doux">Avec</span><span class="puces fin">${s.partenaires.map(p => puce(p, true)).join('')}
         <button class="puce" data-act="panneau" data-p="potes" aria-label="Ajouter un partenaire">+</button></span></div>
       ${panneau === 'potes' ? `<div class="puces">${potes.filter(p => !s.partenaires.includes(p)).map(p => puce(p)).join('')}
@@ -111,7 +114,8 @@ function ecranSeance(id) {
     <h2>Sélectionnés</h2>
     ${s.exercices.map((e, n) => blocExo(s, e, n)).join('') || '<p class="doux">Choisis un exercice ci-dessous.</p>'}
     <h2>Ajouter un exercice</h2>
-    <div class="grille">${dispo.map(e => `<button class="tuile exo" data-act="ajoutexo" data-id="${e.id}">${icone(e.icone || type(e.types[0]).icone)}<span>${esc(e.nom)}</span></button>`).join('')}</div>
+    <input class="recherche" type="search" placeholder="Chercher un exercice" aria-label="Chercher un exercice" data-recherche>
+    <div class="grille">${tous.map(tuile).join('')}</div>
     <button class="discret" data-act="toutvoir">${toutVoir ? 'Seulement ' + type(s.type).nom : 'Voir tous les exercices'}</button>
     ${s.terminee ? '<a class="gros" href="#histo">Enregistré ✓</a>' : '<button class="gros" data-act="terminer">Terminer la séance</button>'}
     <button class="discret" data-act="supprimer">Supprimer la séance</button>`;
@@ -125,6 +129,17 @@ function ecranHisto() {
     return `${titre}<a class="carte ligne" href="#seance/${s.id}"><span><b>${type(s.type).nom}</b><br>
       <span class="doux">${jour(s.date, { weekday: 'short', day: 'numeric' })} · ${esc(s.lieu)} · ${esc(s.partenaires.map(affiche).join(', ') || 'Solo')}</span></span><span class="doux">Modifier</span></a>`;
   }).join('') || '<p class="doux">Rien pour l\'instant. Importe ton historique depuis l\'onglet Récap.</p>');
+}
+
+/* ---------- Publication : petite animation ---------- */
+function celebrer(suite) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return suite();
+  const f = document.createElement('div');
+  f.className = 'fete';
+  f.innerHTML = '<svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34"/><path d="M25 41l11 11 20-23"/></svg><p>Séance enregistrée</p>';
+  document.body.append(f);
+  setTimeout(() => { f.classList.add('sort'); suite(); }, 1300);
+  setTimeout(() => f.remove(), 1750);
 }
 
 /* ---------- Navigation et actions ---------- */
@@ -197,7 +212,7 @@ const actions = {
     s.publieLe = Date.now(); // horodatage caché : classe les séances d'un même jour, jamais affiché
     db.sauver();
     db.marquer(s.id);
-    location.hash = 'histo';
+    celebrer(() => location.hash = 'histo');
   },
   supprimer: (d, s) => {
     if (!confirm('Supprimer cette séance ?')) return;
@@ -221,6 +236,12 @@ vue.addEventListener('click', e => {
 vue.addEventListener('input', e => {
   const el = e.target, d = el.dataset, s = courante();
   if (!s) return;
+  if (el.matches('[data-recherche]')) {                    // filtre à la volée : toute la liste, pas seulement la séance
+    const q = sansAccent(el.value.trim()), grille = vue.querySelector('.grille');
+    grille.classList.toggle('cherche', !!q);
+    grille.querySelectorAll('.tuile').forEach(t => t.hidden = !!q && !t.dataset.nom.includes(q));
+    return;
+  }
   if (d.info) s[d.info] = el.value || (d.info === 'date' ? s.date : '');
   else if (d.champ) {
     s.exercices[d.n].series[d.k][d.champ] = lire(el.value);

@@ -102,3 +102,23 @@ a.fantome.on { color:#fff; }
 .medaille { flex:none; width:48px; height:48px; border-radius:50%; display:grid; place-items:center; }
 .troph.commun .medaille { background:linear-gradient(145deg,#F3F2F4,#B9B7BF); color:#4A4852; box-shadow:inset 0 0 0 1.5px #A7A5AE; }
 .troph.rare .medaille { background:linear-gradient(145deg,#8F7BE0,#5B46B3); color:#fff; box-shadow:inset 0 0 0 1.5px #4C3A9E; }
+
+/* recherche d'exercice, note de séance, animation de fin */
+.recherche { width:100%; min-height:44px; margin:0 0 12px; padding:0 18px; border-radius:22px; background:#fff; border:1px solid #E6E3EE; color:var(--encre); }
+.recherche:focus { outline:2px solid var(--violet); outline-offset:1px; }
+.tuile.hors { display:none; }
+.grille.cherche .tuile.hors { display:flex; }
+.tuile[hidden], .grille.cherche .tuile[hidden] { display:none; }
+.ligne.note { align-items:flex-start; gap:12px; }
+.ligne.note textarea { flex:1; min-width:0; border:0; background:transparent; font:inherit; font-size:16px; color:var(--encre); text-align:right; resize:none; field-sizing:content; min-height:1.5em; }
+.fete { position:fixed; inset:0; z-index:50; display:grid; place-content:center; justify-items:center; gap:14px; background:rgba(248,246,252,.94); animation:fete-in .25s ease both; }
+.fete.sort { animation:fete-out .4s ease both; }
+.fete svg { width:96px; height:96px; fill:none; stroke:var(--violet); stroke-width:3.5; stroke-linecap:round; stroke-linejoin:round; }
+.fete circle { stroke-dasharray:214; stroke-dashoffset:214; animation:trace .7s .1s ease-out forwards; }
+.fete path { stroke-dasharray:50; stroke-dashoffset:50; animation:trace .4s .65s ease-out forwards; }
+.fete svg { animation:pulse .5s 1.05s ease-out; }
+.fete p { margin:0; font-weight:700; color:var(--violet); opacity:0; animation:fete-in .4s .7s ease both; }
+@keyframes trace { to { stroke-dashoffset:0; } }
+@keyframes pulse { 40% { transform:scale(1.12); } }
+@keyframes fete-in { from { opacity:0; } to { opacity:1; } }
+@keyframes fete-out { to { opacity:0; } }
