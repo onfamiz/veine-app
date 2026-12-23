@@ -113,6 +113,7 @@
     {"id": "developpe-incline-barre", "nom": "Développé incliné barre", "types": ["pecs"], "champs": ["reps", "poids"]},
     {"id": "developpe-incline-guide", "nom": "Développé incliné guidé", "types": ["pecs"], "champs": ["reps", "poids"]},
     {"id": "developpe-incline-halteres", "nom": "Développé incliné haltères", "types": ["pecs"], "champs": ["reps", "poids"]},
+    {"id": "developpe-inverse", "nom": "Développé inversé", "types": ["pecs"], "champs": ["reps", "poids"]},
     {"id": "developpe-militaire-barre", "nom": "Développé militaire barre", "types": ["epaules"], "champs": ["reps", "poids"]},
     {"id": "developpe-militaire-halteres-assis", "nom": "Développé militaire haltères assis", "types": ["epaules"], "champs": ["reps", "poids"]},
     {"id": "developpe-militaire-halteres-debout", "nom": "Développé militaire haltères debout", "types": ["epaules"], "champs": ["reps", "poids"]},
@@ -129,6 +130,7 @@
     {"id": "oiseau-poulie-unilateral", "nom": "Oiseau poulie unilatéral", "types": ["epaules"], "champs": ["reps", "poids"]},
     {"id": "papillon", "nom": "Papillon", "types": ["piscine"], "champs": ["distance_m", "temps"]},
     {"id": "pec-deck", "nom": "Pec deck", "types": ["pecs"], "champs": ["reps", "poids"]},
+    {"id": "pompes", "nom": "Pompes", "types": ["circuit"], "champs": ["reps"]},
     {"id": "poulie-haute-barre-plate", "nom": "Poulie haute barre plate", "types": ["bras"], "champs": ["reps", "poids"]},
     {"id": "poulie-triceps", "nom": "Poulie triceps", "types": ["bras"], "champs": ["reps", "poids"]},
     {"id": "poulies-ecartes", "nom": "Poulies écartés", "types": ["pecs"], "champs": ["reps", "poids"]},
@@ -152,6 +154,7 @@
     {"id": "tirage-horizontal", "nom": "Tirage horizontal", "types": ["dos"], "champs": ["reps", "poids"]},
     {"id": "tirage-vertical-divergent", "nom": "Tirage vertical divergent", "types": ["dos"], "champs": ["reps", "poids"]},
     {"id": "tirage-vertical-prise-large", "nom": "Tirage vertical prise large", "types": ["dos"], "champs": ["reps", "poids"]},
+    {"id": "tractions", "nom": "Tractions", "types": ["circuit"], "champs": ["reps"]},
     {"id": "tractions-assistees", "nom": "Tractions assistées", "types": ["dos"], "champs": ["reps", "poids"], "assistance": true},
     {"id": "upright-row", "nom": "Upright row", "types": ["epaules"], "champs": ["reps", "poids"]},
     {"id": "elevations-laterales", "nom": "Élévations latérales", "types": ["epaules"], "champs": ["reps", "poids"]}
