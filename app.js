@@ -1,6 +1,7 @@
 import * as db from './store.js';
 import { svgIcone } from './icones.js';
 import * as sync from './sync.js';
+import * as photos from './photos.js';
 import { afficherChrono } from './chrono.js';
 import { ecranCommu } from './commu.js';
 import * as recap from './recap.js';
@@ -106,6 +107,10 @@ function ecranSeance(id) {
       ${panneau === 'lieu' ? `<div class="puces">${lieux.map(l => `<button class="puce ${l === s.lieu ? 'on' : ''}" data-act="lieu" data-nom="${esc(l)}">${esc(l)}</button>`).join('')}
         <button class="puce" data-act="nvlieu">Nouveau lieu…</button></div>` : ''}
       <label class="ligne note"><span class="doux">Note</span><textarea rows="1" data-info="note" placeholder="Une remarque sur la séance" aria-label="Note de la séance">${esc(s.note || '')}</textarea></label>
+      <div class="ligne"><span class="doux">Photo</span><span class="puces fin">
+        <label class="puce">${s.photo ? 'Reprendre' : 'Prendre'}<input type="file" accept="image/*" capture="environment" hidden data-photo></label>
+        <label class="puce">Galerie<input type="file" accept="image/*" hidden data-photo></label></span></div>
+      ${s.photo ? `<div class="ligne"><img class="vignette" data-ph="moi" data-id="${s.id}" data-v="${s.photo}" alt="Photo de la séance"><button class="discret" data-act="photoretirer">Retirer la photo</button></div>` : ''}
       <div class="ligne"><span class="doux">Avec</span><span class="puces fin">${s.partenaires.map(p => puce(p, true)).join('')}
         <button class="puce" data-act="panneau" data-p="potes" aria-label="Ajouter un partenaire">+</button></span></div>
       ${panneau === 'potes' ? `<div class="puces">${potes.filter(p => !s.partenaires.includes(p)).map(p => puce(p)).join('')}
@@ -214,8 +219,10 @@ const actions = {
     db.marquer(s.id);
     celebrer(() => location.hash = 'histo');
   },
+  photoretirer: (d, s) => { s.photo = undefined; photos.retirer(s.id); },
   supprimer: (d, s) => {
     if (!confirm('Supprimer cette séance ?')) return;
+    photos.retirer(s.id);
     db.supprimer(s.id);
     location.hash = 'new';
   }
@@ -254,6 +261,17 @@ vue.addEventListener('input', e => {
 });
 
 vue.addEventListener('change', async e => {
+  if (e.target.matches('[data-photo]')) {
+    const s = courante(), fichier = e.target.files[0];
+    if (!s || !fichier) return;
+    try {
+      await photos.garder(s.id, await photos.reduire(fichier));
+      s.photo = Date.now(); db.sauver();
+      if (s.terminee) { db.marquer(s.id); sync.synchroniser(); }
+    } catch { alert('Photo illisible : essaie une autre image.'); }
+    afficher();
+    return;
+  }
   if (!e.target.matches('[data-import]')) return;
   try {
     const { ajoutees, ignorees } = await db.importer(e.target.files[0]);
@@ -283,6 +301,25 @@ document.addEventListener('visibilitychange', async () => {
     if (v && v !== reglages.version) { location.reload(); return; }
   } catch {}
   sync.synchroniser();                                   // au retour dans l'appli : amis et séances à jour
+});
+
+// Les photos se chargent après l'affichage (la mienne : le téléphone ; un ami : les logs, puis la mémoire de l'appareil).
+async function remplirPhotos() {
+  for (const img of vue.querySelectorAll('img[data-ph]:not([src])')) {
+    const url = await sync.photo(img.dataset.ph, img.dataset.id, img.dataset.v);
+    if (!img.isConnected) continue;
+    if (url) img.src = url; else img.classList.add('vide');
+  }
+}
+new MutationObserver(remplirPhotos).observe(vue, { childList: true, subtree: true });
+vue.addEventListener('click', e => {                      // toucher une miniature : la photo en grand, toucher pour fermer
+  const i = e.target.closest('img.vignette[src]');
+  if (!i) return;
+  const v = document.createElement('div');
+  v.className = 'visionneuse';
+  v.innerHTML = `<img src="${i.src}" alt="${esc(i.alt)}">`;
+  v.onclick = () => v.remove();
+  document.body.append(v);
 });
 
 afficher();

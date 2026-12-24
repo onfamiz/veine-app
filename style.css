@@ -122,3 +122,11 @@ a.fantome.on { color:#fff; }
 @keyframes pulse { 40% { transform:scale(1.12); } }
 @keyframes fete-in { from { opacity:0; } to { opacity:1; } }
 @keyframes fete-out { to { opacity:0; } }
+
+/* photos de séance */
+.photos { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.vignette { width:64px; height:64px; object-fit:cover; border-radius:14px; background:rgba(0,0,0,.08); cursor:pointer; color:transparent; }
+.vignette.vide { display:none; }
+.ligne .vignette { width:96px; height:96px; }
+.visionneuse { position:fixed; inset:0; z-index:60; display:grid; place-items:center; padding:16px; background:rgba(20,18,28,.92); animation:fete-in .2s ease both; }
+.visionneuse img { max-width:100%; max-height:100%; object-fit:contain; border-radius:12px; }

@@ -5,6 +5,7 @@
 //   config.json « membres »    : liste des pseudos autorisés (sinon membres.json dans les logs, facultatif)
 import * as db from './store.js';
 import * as amis from './amis.js';
+import * as photos from './photos.js';
 import { idDe } from './outils.js';
 
 const RACINE = db.ENV === 'dev' ? '_dev/' : '';
@@ -26,7 +27,7 @@ export function initialiser(config, types, rappel) {
   addEventListener('online', synchroniser);
 }
 
-async function api(c, chemin, { brut, ...options } = {}) {
+async function api(c, chemin, { brut, binaire, ...options } = {}) {
   const stop = new AbortController(), minuteur = setTimeout(() => stop.abort(), 25000);   // une requête muette ne doit pas bloquer la synchro
   let r;
   try {
@@ -36,7 +37,7 @@ async function api(c, chemin, { brut, ...options } = {}) {
     });
   } finally { clearTimeout(minuteur); }
   if (!r.ok) throw Object.assign(new Error('github'), { status: r.status });
-  return r.json();
+  return binaire ? r.blob() : r.json();
 }
 const poster = (c, chemin, corps, method = 'POST') => api(c, chemin, { method, body: JSON.stringify(corps) });
 const blob = (c, sha) => api(c, `/git/blobs/${sha}`, { brut: true });
@@ -53,7 +54,9 @@ async function lireDepot(c) {
 }
 
 // Ce que tes amis peuvent voir : le type, la date et les partenaires de chaque séance. Rien d'autre.
-const publication = () => JSON.stringify({ seances: db.terminees().map(s => ({ date: s.date, type: s.type, avec: s.partenaires, ts: s.publieLe })) });
+// La photo n'est publiée que par son identifiant : le fichier est dans <pseudo>/photos/.
+const publication = () => JSON.stringify({ seances: db.terminees().map(s => ({ date: s.date, type: s.type, avec: s.partenaires, ts: s.publieLe, ...(s.photo ? { id: s.id, photo: s.photo } : {}) })) });
+const base64 = b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.readAsDataURL(b); });
 
 async function envoyer() {
   for (let essai = 1; ; essai++) {
@@ -66,6 +69,18 @@ async function envoyer() {
       const s = db.trouver(id), path = `${moi}seances/${id}.json`;
       if (s?.terminee) entree(path, { content: JSON.stringify(s, null, 1) });
       else if (!s && d.fichiers.has(path)) entree(path, { sha: null });
+    }
+    const nouvelles = {};                                // photos envoyées pendant cet essai
+    const dejaEnvoyees = compte.photos ||= {};
+    for (const id of Object.keys(lot)) {
+      const s = db.trouver(id), path = `${moi}photos/${id}.jpg`;
+      if (s?.terminee && s.photo) {
+        if (dejaEnvoyees[id] === s.photo && d.fichiers.has(path)) continue;
+        const b = await photos.locale(id);               // photo venue d'un autre téléphone : rien à renvoyer d'ici
+        if (!b) continue;
+        entree(path, { sha: (await poster(compte, '/git/blobs', { content: await base64(b), encoding: 'base64' })).sha });
+        nouvelles[id] = s.photo;
+      } else if (d.fichiers.has(path)) entree(path, { sha: null });
     }
     const pub = publication();
     if (pub !== compte.publie || !d.fichiers.has(`${moi}public.json`)) entree(`${moi}public.json`, { content: pub });
@@ -82,6 +97,7 @@ async function envoyer() {
       }
     }
     compte.publie = pub;
+    Object.assign(compte.photos ||= {}, nouvelles);
     compte.amisPublie = lesAmis;
     dernierDepot = entrees.length ? null : d; // rien envoyé : inutile de relire le dépôt
     Object.entries(lot).forEach(([id, h]) => db.envoye(id, h));
@@ -111,7 +127,10 @@ async function recevoir(envoyees) {
   const autres = compte.membres.filter(m => m !== compte.pseudo);
   compte.autres = Object.fromEntries(await Promise.all(autres.map(async m => [m, amis.normal(await lu(m, 'amis.json'))])));
   if (echec) throw Object.assign(echec, { etape: 'lecture des amis' });
+  compte.photoSha = {};                              // empreintes des photos (les miennes et celles de mes amis) : lues à la demande
   if (recalculer()) relancer = true;                 // une demande refusée a été nettoyée : on renvoie mon fichier
+  const permis = new Set([compte.pseudo, ...compte.amis]);
+  for (const [path, sha] of d.fichiers) { const [m, dossier] = path.split('/'); if (dossier === 'photos' && permis.has(m)) compte.photoSha[path] = sha; }
   compte.publics = Object.fromEntries(await Promise.all(compte.amis.map(async m =>
     [m, ((await lu(m, 'public.json'))?.seances || []).filter(s => s.type && s.date)])));
   for (const p of Object.keys(cache)) if (!compte.amis.includes(p.split('/')[0]) && p.endsWith('public.json')) delete cache[p];
@@ -147,6 +166,26 @@ const apresDe = (x, cle) => compte.autres?.[x]?.[cle]?.[compte.pseudo];
 export const ajouterAmi = x => agir(() => { compte.moi.ajoutes[x] = amis.heure(compte.autres?.[x]?.refuses?.[compte.pseudo]); });
 export const annulerAmi = x => agir(() => { delete compte.moi.ajoutes[x]; });
 export const refuserAmi = x => agir(() => { delete compte.moi.ajoutes[x]; compte.moi.refuses[x] = amis.heure(apresDe(x, 'ajoutes')); });
+// Adresse affichable d'une photo : la mienne depuis le téléphone, celle d'un ami depuis les logs (puis gardée en mémoire).
+const liens = new Map();
+export function photo(auteur, id, version) {
+  const cle = `${auteur}/${id}/${version}`;
+  if (liens.has(cle)) return liens.get(cle);
+  const lien = (async () => {
+    let b = auteur === 'moi' || auteur === compte?.pseudo ? await photos.locale(id) : null;
+    if (!b) {
+      const sha = compte?.photoSha?.[`${auteur === 'moi' ? compte.pseudo : auteur}/photos/${id}.jpg`];
+      if (sha) {
+        b = await photos.enCache(sha);
+        if (!b) { try { b = await api(compte, `/git/blobs/${sha}`, { brut: true, binaire: true }); photos.mettreEnCache(sha, b); } catch {} }
+      }
+    }
+    return b ? URL.createObjectURL(b) : null;
+  })();
+  liens.set(cle, lien);
+  lien.then(u => { if (!u) liens.delete(cle); });
+  return lien;
+}
 export const visiteur = p => ({
   terminees: () => (compte?.publics?.[p] || []).map(s => ({ date: s.date, type: s.type, partenaires: s.avec || [], lieu: '', exercices: [], terminee: true, publieLe: s.ts }))
     .sort((a, b) => b.date.localeCompare(a.date))
